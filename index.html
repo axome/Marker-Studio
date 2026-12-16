@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monstres à customiser</title>
+<meta name="description" content="Prototype Axome : un petit monstre en papier plié à colorier en 3D au feutre peinture. Choisis ta pointe et ta couleur, secoue le feutre, partage ton dessin.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='10' y='2' width='12' height='28' rx='4' fill='%23e2231a' stroke='%2315130f' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Plan : un seul monde visuel, blanc. Le monstre et son établi occupent toute la scène, l'interface est une planche
+   de stickers (contour encre, ombre dure) posée autour. L'accent de l'interface est la couleur du feutre en main. */
+:root{
+  --paper:#ffffff; --ink:#15130f; --soft:#f4f2ed; --mute:#78736a; --accent:#e2231a; --accent-ink:#ffffff; --lvl:80%;
+  --display:'Bagel Fat One','Arial Black',Impact,sans-serif;
+  --body:'Figtree','Helvetica Neue',Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.45 var(--body);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#stage.is-draw{cursor:crosshair}
+#stage.is-grabbing{cursor:grabbing}
+#ring{position:fixed;left:0;top:0;border:1.5px solid var(--ink);border-radius:50%;pointer-events:none;box-shadow:0 0 0 1.5px #fff;opacity:0;transform:translate(-50%,-50%)}
+.brand{position:fixed;left:20px;top:16px;z-index:3;display:flex;flex-direction:column;gap:2px;pointer-events:none}
+.brand b{font:400 17px/1 var(--display);letter-spacing:.02em;text-transform:uppercase}
+.brand span{font-size:11.5px;color:var(--mute);font-weight:600}
+.stick{border:2px solid var(--ink);background:var(--paper);border-radius:999px;box-shadow:0 3px 0 var(--ink);transition:transform .08s,box-shadow .08s,background .15s}
+.stick:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+.stick:disabled{opacity:.35;cursor:default;box-shadow:0 3px 0 var(--ink);transform:none}
+#toast{position:fixed;z-index:9;left:50%;top:70px;transform:translate(-50%,-20px);background:var(--ink);color:#fff;padding:9px 18px;border-radius:99px;font-weight:600;font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<canvas id="stage" aria-label="Monstre en papier en 3D sur son établi. Glisse dessus pour dessiner, à côté pour le faire tourner."></canvas>
+<div id="ring"></div>
+<div class="brand"><b>Monstres à customiser</b><span>Prototype Axome · non officiel</span></div>
+<div id="toast" role="status"></div>
+
+<style>
+#picker{position:fixed;z-index:2;left:0;top:0;bottom:0;width:min(46vw,520px);padding:0 20px 0 clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:center;gap:22px;pointer-events:none}
+#picker>*{pointer-events:auto}
+#picker h1{font:400 clamp(44px,6.2vw,84px)/.92 var(--display);margin:0;text-wrap:balance;letter-spacing:-.005em}
+#picker h1 em{font-style:normal;display:inline-block;background:var(--accent);color:var(--accent-ink);padding:.04em .16em .1em;margin:.08em 0 0 -.06em;border-radius:.14em;box-shadow:0 0 0 2px var(--ink),0 5px 0 2px var(--ink);transform:rotate(-2deg)}
+#picker p{margin:0;max-width:34ch;color:var(--mute);font-size:16px}
+.chips{display:flex;flex-direction:column;gap:10px;max-width:340px}
+.chip{display:flex;align-items:baseline;gap:12px;text-align:left;padding:11px 20px;border-radius:16px}
+.chip b{font:400 24px/1 var(--display)}
+.chip span{font-size:13.5px;color:var(--mute);font-weight:600}
+.chip[aria-checked="true"]{background:var(--ink);color:#fff}
+.chip[aria-checked="true"] span{color:#cfcabf}
+.go{align-self:flex-start;padding:15px 28px;background:var(--accent);color:var(--accent-ink);font:400 21px/1 var(--display);letter-spacing:.01em}
+@media (max-width:760px){
+  #picker{width:auto;right:0;padding:74px 20px 22px;justify-content:space-between;gap:14px}
+  #picker h1{font-size:clamp(38px,11vw,54px)}
+  #picker p{font-size:14.5px}
+  .pick-bottom{gap:12px!important}
+  .chips{flex-direction:row;max-width:none;gap:8px}
+  .chip{flex:1;min-width:0;flex-direction:column;gap:2px;padding:10px 12px;align-items:flex-start}
+  .chip b{font-size:20px}.chip span{font-size:11.5px;line-height:1.25}
+  .go{align-self:stretch;text-align:center}
+}
+</style>
+<section id="picker" aria-labelledby="pick-title">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <h1 id="pick-title">Choisis ton <em>monstre</em></h1>
+    <p>Trois gabarits en papier plié, livrés tout blancs sur leur établi. Fais-les tourner, prends celui qui t'inspire, puis sors tes feutres.</p>
+  </div>
+  <div class="pick-bottom" style="display:flex;flex-direction:column;gap:22px">
+    <div class="chips" id="chips" role="radiogroup" aria-label="Monstre"></div>
+    <button class="stick go" id="go" type="button">Customiser Kub</button>
+  </div>
+</section>
+
+<style>
+#studio{position:fixed;inset:0;z-index:2;pointer-events:none}
+#studio>*{pointer-events:auto}
+.topbar{position:absolute;right:16px;top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.seg{display:flex;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:999px;padding:6px 13px;font-weight:800;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.pill{padding:8px 15px;font-weight:800;font-size:13px}
+.pill.hot{background:var(--accent);color:var(--accent-ink)}
+#cart-toggle{display:none}
+
+/* Feutre en main : on le secoue à la souris ou au doigt, le réservoir montre la peinture restante */
+.pen{position:absolute;left:30px;top:50%;margin-top:-170px;width:74px;display:flex;flex-direction:column;align-items:center;gap:12px;user-select:none}
+.pen-body{display:flex;flex-direction:column;align-items:center;cursor:grab;touch-action:none;will-change:transform}
+.pen-body i{display:block}
+.nib{width:16px;height:24px;background:var(--accent);border:2px solid var(--ink);border-bottom:0;border-radius:8px 8px 0 0}
+.collar{width:30px;height:18px;border:2px solid var(--ink);border-bottom:0;background:#fff;border-radius:5px 5px 0 0}
+.barrel{width:54px;height:190px;border:2px solid var(--ink);border-radius:9px 9px 14px 14px;background:linear-gradient(to top,var(--accent) var(--lvl),#fff var(--lvl));position:relative;box-shadow:0 4px 0 var(--ink)}
+.barrel b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);white-space:nowrap;font:400 15px/1 var(--display);background:#fff;padding:4px 10px 5px;border:2px solid var(--ink);border-radius:99px}
+.pen small{font-size:11.5px;font-weight:800;text-align:center;line-height:1.25;color:var(--mute)}
+.shaking{animation:shk .14s 3}
+@keyframes shk{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-15px) rotate(-5deg)}75%{transform:translateY(13px) rotate(4deg)}}
+
+/* Panier : chaque feutre utilisé (pointe + couleur) s'y range */
+.cart{position:absolute;right:16px;top:66px;width:236px;max-height:calc(100% - var(--dock-h,150px) - 110px);background:var(--paper);border:2px solid var(--ink);border-radius:18px;box-shadow:0 4px 0 var(--ink);padding:12px 12px 14px;display:flex;flex-direction:column;gap:10px}
+.cart h2{margin:0;font:400 18px/1 var(--display);display:flex;justify-content:space-between;align-items:center}
+.cart h2 b{font:800 12px/1 var(--body);background:var(--ink);color:#fff;border-radius:99px;padding:4px 9px}
+.cart ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0}
+.cart li button{width:100%;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;text-align:left;border:2px solid var(--ink);border-radius:12px;background:var(--paper);padding:7px 10px}
+.cart li button[aria-current="true"]{background:var(--soft)}
+.cart .dot{grid-row:span 2;width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);background:var(--c)}
+.cart .nm{font-weight:800;font-size:13.5px;line-height:1.15}
+.cart .sub{font-size:11.5px;color:var(--mute);font-weight:600;line-height:1.15}
+.cart .lv{grid-column:1/-1;height:4px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:3px}
+.cart .lv::after{content:"";display:block;height:100%;width:var(--l);background:var(--c);box-shadow:inset 0 0 0 1px rgba(21,19,15,.25)}
+.cart .empty{margin:0;font-size:13px;color:var(--mute)}
+.cart>.stick{padding:9px 12px;font-weight:800;font-size:13px}
+
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(1180px,calc(100% - 32px));background:var(--paper);border:2px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 16px 13px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 22px;align-items:end;animation:rise .45s cubic-bezier(.2,.9,.25,1.15) both}
+@keyframes rise{from{transform:translate(-50%,120%)}to{transform:translate(-50%,0)}}
+.grp{display:flex;flex-direction:column;gap:7px;min-width:0}
+.lab{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);display:flex;gap:8px;align-items:baseline}
+.lab i{font-style:normal;color:var(--ink);letter-spacing:0;text-transform:none;font-size:12.5px}
+.tips{display:flex;gap:6px}
+.tip{width:62px;height:62px;border:2px solid var(--ink);border-radius:14px;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 2px 5px;font-size:10.5px;font-weight:800;line-height:1}
+.tip u{display:block;flex:1;width:34px;position:relative;text-decoration:none}
+.tip u::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--t);margin-top:calc(var(--t)/-2);border-radius:99px;background:var(--accent);box-shadow:0 0 0 1px rgba(21,19,15,.28)}
+.tip[aria-pressed="true"]{background:var(--ink);color:#fff}
+.tip[aria-pressed="true"] u::after{box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+.swatches{display:flex;flex-wrap:wrap;gap:7px}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);padding:0;background:var(--c);flex:none;transition:transform .1s}
+.sw[aria-pressed="true"]{transform:translateY(-4px);box-shadow:0 0 0 2px var(--paper),0 0 0 4.5px var(--ink)}
+.acts{display:flex;gap:7px;align-items:stretch}
+.acts button{padding:10px 15px;font-weight:800;font-size:13px;white-space:nowrap}
+#shake{display:flex;flex-direction:column;gap:5px;align-items:stretch;min-width:104px;padding:7px 14px 8px}
+#shake span{display:block;height:6px;border-radius:9px;border:1.5px solid var(--ink);background:linear-gradient(to right,var(--accent) var(--lvl),#fff var(--lvl))}
+#shake.low{animation:nudge 1.1s infinite}
+@keyframes nudge{0%,70%,100%{transform:none}78%{transform:translateY(-4px) rotate(-2deg)}88%{transform:translateY(2px) rotate(2deg)}}
+.hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--dock-h,150px) + 30px);font-size:13px;font-weight:600;color:var(--mute);background:rgba(255,255,255,.86);padding:4px 12px;border-radius:99px;white-space:nowrap;transition:opacity .4s;pointer-events:none}
+.hint.off{opacity:0}
+@media (max-width:900px){
+  .dock{grid-template-columns:minmax(0,1fr);gap:9px;padding:10px 12px 12px;bottom:10px;width:calc(100% - 20px)}
+  .swatches{flex-wrap:nowrap;overflow-x:auto;padding:5px 3px 6px;margin:-5px -3px -6px;scrollbar-width:none}
+  .tips{overflow-x:auto}.tip{flex:1;min-width:54px;height:54px}
+  .acts button{flex:1;padding:9px 4px;font-size:12.5px}
+  #shake{min-width:0;padding:6px 8px 7px}
+  .topbar{left:16px;top:58px;justify-content:flex-start}
+  .hint{font-size:12px;white-space:normal;text-align:center;width:calc(100% - 40px)}
+  .pen{display:none}
+  #cart-toggle{display:block}
+  .cart{display:none;right:10px;left:10px;width:auto;top:150px;z-index:4;max-height:46%}
+  .cart.open{display:flex}
+}
+</style>
+<section id="studio" hidden aria-label="Atelier">
+  <div class="topbar">
+    <div class="stick seg" role="group" aria-label="Geste">
+      <button type="button" id="mode-draw" aria-pressed="true">Dessiner</button>
+      <button type="button" id="mode-turn" aria-pressed="false">Tourner</button>
+    </div>
+    <button type="button" class="stick pill" id="cart-toggle" aria-expanded="false" aria-controls="cart">Feutres · 0</button>
+    <button type="button" class="stick pill hot" id="share-open">Partager</button>
+    <button type="button" class="stick pill" id="back">Changer de monstre</button>
+  </div>
+  <div class="pen">
+    <div class="pen-body" id="pen" role="button" tabindex="0" aria-label="Secouer le feutre pour recharger la peinture">
+      <i class="nib"></i><i class="collar"></i><i class="barrel"><b id="pen-id">PC-5M</b></i>
+    </div>
+    <small>Attrape-moi et secoue</small>
+  </div>
+  <aside class="cart" id="cart" aria-label="Mes feutres">
+    <h2>Mes feutres <b id="cart-n">0</b></h2>
+    <ul id="cart-list"></ul>
+    <p class="empty" id="cart-empty">Chaque feutre que tu utilises, pointe et couleur, vient se ranger ici.</p>
+    <button type="button" class="stick" id="cart-cta" disabled>Où les trouver</button>
+  </aside>
+  <div class="hint" id="hint">Glisse sur le papier pour dessiner, à côté pour tourner. Secoue le feutre quand le trait se met à accrocher.</div>
+  <div class="dock" id="dock">
+    <div class="grp"><div class="lab">Pointe <i id="tip-name"></i></div><div class="tips" id="tips"></div></div>
+    <div class="grp"><div class="lab">Couleur <i id="color-name"></i></div><div class="swatches" id="swatches"></div></div>
+    <div class="grp"><div class="lab">Peinture <i id="paint-name"></i></div>
+      <div class="acts">
+        <button type="button" class="stick" id="shake" title="Secouer le feutre (touche S)">Secouer<span></span></button>
+        <button type="button" class="stick" id="undo" disabled>Annuler</button>
+        <button type="button" class="stick" id="replay" disabled>Rejouer</button>
+        <button type="button" class="stick" id="clear" disabled>Effacer</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;z-index:8;background:rgba(21,19,15,.42);display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{background:var(--paper);border:2px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink);width:min(520px,100%);max-height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:13px}
+.sheet h2{margin:0;font:400 28px/1 var(--display)}
+.sheet img{width:100%;aspect-ratio:1;object-fit:contain;border:2px solid var(--ink);border-radius:16px;background:#fff}
+.sheet p{margin:0;font-size:13.5px;color:var(--mute)}
+.sheet .row{display:flex;flex-wrap:wrap;gap:8px}
+.sheet .row button{padding:10px 16px;font-weight:800;font-size:13.5px}
+#share-msg{color:var(--ink);font-weight:600;min-height:1.4em}
+</style>
+<div class="modal" id="share" hidden role="dialog" aria-modal="true" aria-labelledby="share-title">
+  <div class="sheet">
+    <h2 id="share-title">Partager ton monstre</h2>
+    <img id="share-img" alt="Aperçu de ton monstre customisé">
+    <p>Prototype : l'image est bien celle de ton monstre, le lien est un exemple en attendant le vrai partage.</p>
+    <div class="row">
+      <button type="button" class="stick pill hot" id="share-save">Télécharger l'image</button>
+      <button type="button" class="stick" id="share-copy">Copier l'image</button>
+      <button type="button" class="stick" id="share-link">Copier le lien</button>
+      <button type="button" class="stick" id="share-close">Fermer</button>
+    </div>
+    <p id="share-msg" role="status"></p>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const T = window.THREE;
+const $ = id => document.getElementById(id);
+if (!T) { $('pick-title').textContent = 'La 3D n\'a pas pu se charger. Recharge la page.'; return; }
+
+/* ---------- Données : feutres et couleurs ---------- */
+const MM = 1 / 50; // 1 unité 3D = 5 cm : le monstre fait environ 13 cm de haut, les pointes sont à l'échelle
+// reach : longueur de trait (en unités) avant que le feutre soit à sec
+const TIPS = [
+  { id: 'PC-1M',  label: 'extra-fine',  mm: 0.7, px: 2,   reach: 200 },
+  { id: 'PC-3M',  label: 'fine',        mm: 1.3, px: 3.5, reach: 180 },
+  { id: 'PC-5M',  label: 'moyenne',     mm: 2.5, px: 6,   reach: 150 },
+  { id: 'PC-8K',  label: 'large',       mm: 8,   px: 13,  reach: 95 },
+  { id: 'PC-17K', label: 'extra-large', mm: 15,  px: 22,  reach: 70 },
+];
+// Teintes approchées à l'œil, à remplacer par le nuancier officiel
+const COLORS = [
+  ['Noir', '#141414'], ['Blanc', '#ffffff'], ['Gris', '#8d9197'], ['Rouge', '#e2231a'], ['Orange', '#f47b20'],
+  ['Jaune', '#ffd500'], ['Vert clair', '#8cc63f'], ['Vert', '#00854a'], ['Turquoise', '#00a5a8'],
+  ['Bleu clair', '#4fb4e6'], ['Bleu foncé', '#0a4da3'], ['Violet', '#6f3b97'], ['Rose', '#f08ab5'],
+  ['Fuchsia', '#d4127a'], ['Marron', '#7a4a2a'], ['Beige', '#ead0a4'], ['Or', '#c9a227'], ['Argent', '#b9bdc3'],
+].map(([name, hex]) => ({ name, hex, rgb: parseInt(hex.slice(1), 16) }));
+const PAPER = '#fbfaf6';
+const css = n => '#' + n.toString(16).padStart(6, '0');
+const mixRGB = (a, b, t) => { const m = s => Math.round((a >> s & 255) * (1 - t) + (b >> s & 255) * t); return m(16) << 16 | m(8) << 8 | m(0); };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const rand = (a, b) => a + Math.random() * (b - a);
+
+/* ---------- Gabarits papercraft : uniquement des faces planes ---------- */
+const v3 = (x, y, z) => new T.Vector3(x, y, z);
+function frustum(w0, d0, w1, d1, h, ox = 0, oz = 0) {
+  const b = [v3(-w0 / 2, 0, d0 / 2), v3(w0 / 2, 0, d0 / 2), v3(w0 / 2, 0, -d0 / 2), v3(-w0 / 2, 0, -d0 / 2)];
+  const t = [v3(-w1 / 2 + ox, h, d1 / 2 + oz), v3(w1 / 2 + ox, h, d1 / 2 + oz), v3(w1 / 2 + ox, h, -d1 / 2 + oz), v3(-w1 / 2 + ox, h, -d1 / 2 + oz)];
+  return [['front', [b[0], b[1], t[1], t[0]]], ['right', [b[1], b[2], t[2], t[1]]], ['back', [b[2], b[3], t[3], t[2]]],
+          ['left', [b[3], b[0], t[0], t[3]]], ['top', [t[0], t[1], t[2], t[3]]], ['bottom', [b[3], b[2], b[1], b[0]]]];
+}
+function pyramid(w, d, h, ox = 0, oz = 0) {
+  const b = [v3(-w / 2, 0, d / 2), v3(w / 2, 0, d / 2), v3(w / 2, 0, -d / 2), v3(-w / 2, 0, -d / 2)], a = v3(ox, h, oz);
+  return [['front', [b[0], b[1], a]], ['right', [b[1], b[2], a]], ['back', [b[2], b[3], a]], ['left', [b[3], b[0], a]], ['bottom', [b[3], b[2], b[1], b[0]]]];
+}
+function card(poly, depth) {
+  const f = poly.map(([x, y]) => v3(x, y, depth / 2)), k = poly.map(([x, y]) => v3(x, y, -depth / 2));
+  const out = [['front', f], ['back', k.slice().reverse()]];
+  poly.forEach((_, i) => { const j = (i + 1) % poly.length; out.push(['rim' + i, [f[i], f[j], k[j], k[i]]]); });
+  return out;
+}
+function ngon(n, r0, r1, h) {
+  const ring = (r, y) => Array.from({ length: n }, (_, i) => v3(r * Math.sin((i + .5) * 2 * Math.PI / n), y, r * Math.cos((i + .5) * 2 * Math.PI / n)));
+  const b = ring(r0, 0), t = ring(r1, h), out = [];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; out.push(['side' + i, [b[i], b[j], t[j], t[i]]]); }
+  out.push(['top', t], ['bottom', b.slice().reverse()]); return out;
+}
+function newell(pts) {
+  const n = v3(0, 0, 0);
+  for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; n.x += (a.y - b.y) * (a.z + b.z); n.y += (a.z - b.z) * (a.x + b.x); n.z += (a.x - b.x) * (a.y + b.y); }
+  return n.normalize();
+}
+const centroid = pts => pts.reduce((c, p) => c.add(p), v3(0, 0, 0)).multiplyScalar(1 / pts.length);
+function part(name, faces, pos = [0, 0, 0], rot = [0, 0, 0], drop = []) {
+  const m = new T.Matrix4().compose(v3(...pos), new T.Quaternion().setFromEuler(new T.Euler(...rot)), v3(1, 1, 1));
+  const out = faces.map(([fn, pts]) => ({ name: name + '.' + fn, fn, pts: pts.map(p => p.clone().applyMatrix4(m)) }));
+  const c = centroid(out.flatMap(f => f.pts));
+  out.forEach(f => { if (newell(f.pts).dot(centroid(f.pts).sub(c)) < 0) f.pts.reverse(); }); // normales vers l'extérieur
+  return out.filter(f => !drop.includes(f.fn)); // faces jamais visibles : on ne leur réserve pas de papier
+}
+function place(faces, pos, ry) {
+  const m = new T.Matrix4().compose(v3(...pos), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), v3(1, 1, 1));
+  faces.forEach(f => f.pts.forEach(p => p.applyMatrix4(m))); return faces;
+}
+const B = ['bottom'];
+const MONSTERS = [
+  { id: 'kub', name: 'Kub', tag: 'Le classique à oreilles pointues',
+    build: () => [
+      ...part('footL', frustum(.36, .52, .3, .42, .16), [-.25, 0, .05], [0, 0, 0], B),
+      ...part('footR', frustum(.36, .52, .3, .42, .16), [.25, 0, .05], [0, 0, 0], B),
+      ...part('body', frustum(.82, .62, .66, .52, .74), [0, .16, 0], [0, 0, 0], ['top', 'bottom']),
+      ...part('armL', frustum(.17, .22, .15, .2, .42), [-.5, .3, 0], [0, 0, -.28]),
+      ...part('armR', frustum(.17, .22, .15, .2, .42), [.5, .3, 0], [0, 0, .28]),
+      ...part('head', frustum(1.5, 1.28, 1.78, 1.5, 1.3), [0, .9, 0]),
+      ...part('earL', card([[-.24, 0], [.24, 0], [-.05, .52]], .045), [-.52, 2.2, 0], [0, 0, .12]),
+      ...part('earR', card([[-.24, 0], [.24, 0], [.05, .52]], .045), [.52, 2.2, 0], [0, 0, -.12]),
+    ] },
+  { id: 'zigo', name: 'Zigo', tag: 'Deux cornes et une queue',
+    build: () => [
+      ...part('footL', frustum(.4, .5, .32, .4, .14), [-.3, 0, .06], [0, 0, 0], B),
+      ...part('footR', frustum(.4, .5, .32, .4, .14), [.3, 0, .06], [0, 0, 0], B),
+      ...part('body', frustum(1.0, .7, .84, .6, .62), [0, .14, 0], [0, 0, 0], ['top', 'bottom']),
+      ...part('armL', frustum(.2, .22, .16, .18, .36), [-.6, .22, .02], [0, 0, -.5]),
+      ...part('armR', frustum(.2, .22, .16, .18, .36), [.6, .22, .02], [0, 0, .5]),
+      ...part('tail', pyramid(.3, .3, .62), [0, .34, -.3], [-1.25, 0, 0], B),
+      ...part('head', frustum(1.72, 1.36, 1.22, 1.0, 1.4), [0, .76, 0]),
+      ...part('hornL', pyramid(.34, .34, .52, -.16, 0), [-.36, 2.16, 0], [0, 0, 0], B),
+      ...part('hornR', pyramid(.34, .34, .52, .16, 0), [.36, 2.16, 0], [0, 0, 0], B),
+    ] },
+  { id: 'blop', name: 'Blop', tag: 'Tête large et antenne',
+    build: () => [
+      ...part('footL', frustum(.34, .46, .28, .38, .14), [-.22, 0, .05], [0, 0, 0], B),
+      ...part('footR', frustum(.34, .46, .28, .38, .14), [.22, 0, .05], [0, 0, 0], B),
+      ...part('body', frustum(.62, .5, .86, .66, .84), [0, .14, 0], [0, 0, 0], ['top', 'bottom']),
+      ...part('armL', frustum(.14, .16, .14, .16, .56), [-.52, .3, 0], [0, 0, -.42]),
+      ...part('armR', frustum(.14, .16, .14, .16, .56), [.52, .3, 0], [0, 0, .42]),
+      ...part('head', frustum(1.84, 1.2, 2.0, 1.32, 1.04), [0, .98, 0]),
+      ...part('stem', frustum(.08, .08, .08, .08, .42), [.55, 2.02, 0], [0, 0, -.22], B),
+      ...part('ball', frustum(.26, .26, .26, .26, .26), [.64, 2.42, 0], [0, .5, -.22]),
+    ] },
+];
+// Décor en papier, à la taille du monstre : lui aussi se colorie
+const LEAF = [[0, 0], [.16, .3], [.1, .75], [0, .95], [-.1, .75], [-.16, .3]];
+const decor = () => [
+  ...place([ // banc
+    ...part('seat', frustum(1.5, .5, 1.5, .5, .07), [0, .4, 0]),
+    ...part('back', frustum(1.5, .07, 1.5, .07, .44), [0, .5, -.25], [-.16, 0, 0]),
+    ...part('legL', frustum(.08, .44, .08, .44, .4), [-.6, 0, 0], [0, 0, 0], ['top', 'bottom']),
+    ...part('legR', frustum(.08, .44, .08, .44, .4), [.6, 0, 0], [0, 0, 0], ['top', 'bottom']),
+  ], [-2.05, 0, -.95], .5),
+  ...place([ // arbuste : un tronc et une boule à facettes
+    ...part('trunk', frustum(.17, .17, .13, .13, .38), [0, 0, 0], [0, 0, 0], ['top', 'bottom']),
+    ...part('crownLow', ngon(6, .26, .6, .4), [0, .36, 0], [0, 0, 0], ['top']),
+    ...part('crownTop', ngon(6, .6, .22, .52), [0, .76, 0], [0, 0, 0], B),
+  ], [1.95, 0, -.9], .3),
+  ...place([ // plante en pot
+    ...part('pot', frustum(.36, .36, .54, .54, .44), [0, 0, 0], [0, 0, 0], B),
+    ...part('leafA', card(LEAF, .03), [0, .42, .05], [.5, 0, 0, 'YXZ']),
+    ...part('leafB', card(LEAF, .03), [.04, .42, -.03], [.55, 2.1, 0, 'YXZ']),
+    ...part('leafC', card(LEAF, .03), [-.04, .42, -.03], [.5, 4.2, 0, 'YXZ']),
+    ...part('leafD', card(LEAF, .03), [0, .42, 0], [.06, 1, 0, 'YXZ']),
+  ], [-1.9, 0, .65], .4),
+];
+
+/* ---------- Atlas : chaque face a sa zone, même densité partout, donc un trait garde sa largeur ---------- */
+const coarse = matchMedia('(pointer:coarse)').matches && Math.max(screen.width, screen.height) < 1000;
+const S = coarse ? 1024 : 2048, GAP = S / 256 + 4, PAD = 3;
+const atlas = document.createElement('canvas'); atlas.width = atlas.height = S;
+const ctx = atlas.getContext('2d');
+
+function finalize(f, i) {
+  f.i = i; f.n = newell(f.pts); f.o = f.pts[0];
+  let up = Math.abs(f.n.y) > 0.98 ? v3(0, 0, -1) : v3(0, 1, 0);
+  f.v = up.sub(f.n.clone().multiplyScalar(up.dot(f.n))).normalize();
+  f.u = f.v.clone().cross(f.n).normalize();
+  const loc = f.pts.map(p => { const d = p.clone().sub(f.o); return [d.dot(f.u), d.dot(f.v)]; });
+  f.minU = Math.min(...loc.map(l => l[0])); f.maxU = Math.max(...loc.map(l => l[0]));
+  f.minV = Math.min(...loc.map(l => l[1])); f.maxV = Math.max(...loc.map(l => l[1]));
+  f.W = f.maxU - f.minU; f.H = f.maxV - f.minV;
+  f.poly = loc.map(([a, b]) => [a - f.minU, f.maxV - b]); // repère de la face : x vers la droite, y vers le bas, en unités
+}
+function pack(faces) {
+  for (let D = S / 4.4; ; D *= 0.97) {
+    faces.forEach(f => { f.w = Math.ceil(f.W * D); f.h = Math.ceil(f.H * D); });
+    let x = GAP, y = GAP, row = 0, ok = true;
+    for (const f of [...faces].sort((a, b) => b.h - a.h)) {
+      if (x + f.w + GAP > S) { x = GAP; y += row + GAP; row = 0; }
+      if (f.w + 2 * GAP > S || y + f.h + GAP > S) { ok = false; break; }
+      f.ax = x; f.ay = y; x += f.w + GAP; row = Math.max(row, f.h);
+    }
+    if (ok) return D;
+  }
+}
+function clipPath(f, D) { // polygone de la face, élargi de quelques pixels pour ne laisser aucun liseré aux pliures
+  const P = f.poly.map(([x, y]) => [f.ax + x * D, f.ay + y * D]);
+  const cx = P.reduce((s, p) => s + p[0], 0) / P.length, cy = P.reduce((s, p) => s + p[1], 0) / P.length;
+  const N = P.map((p, i) => { const q = P[(i + 1) % P.length]; let nx = q[1] - p[1], ny = p[0] - q[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    if (nx * ((p[0] + q[0]) / 2 - cx) + ny * ((p[1] + q[1]) / 2 - cy) < 0) { nx = -nx; ny = -ny; } return [nx, ny]; });
+  const path = new Path2D();
+  P.forEach((p, i) => { const a = N[(i + P.length - 1) % P.length], b = N[i]; const k = PAD / Math.max(0.35, 1 + a[0] * b[0] + a[1] * b[1]);
+    const x = p[0] + (a[0] + b[0]) * k, y = p[1] + (a[1] + b[1]) * k; i ? path.lineTo(x, y) : path.moveTo(x, y); });
+  path.closePath(); return path;
+}
+function fanGeo(faces, uvOf) {
+  const pos = [], nor = [], uv = [], tri = [];
+  faces.forEach(f => { const n = f.n || newell(f.pts), U = uvOf && uvOf(f);
+    for (let i = 1; i < f.pts.length - 1; i++) { [0, i, i + 1].forEach(k => { const p = f.pts[k]; pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); if (U) uv.push(U[k][0], U[k][1]); }); tri.push(f.i); } });
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  if (uvOf) geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  return { geo, tri };
+}
+const built = {};
+function buildMonster(def) {
+  if (built[def.id]) return built[def.id];
+  const faces = [...def.build(), ...decor()]; faces.forEach(finalize);
+  const D = pack(faces), edge = [];
+  faces.forEach(f => { f.clip = clipPath(f, D); f.pts.forEach((p, i) => { const q = f.pts[(i + 1) % f.pts.length]; edge.push(p.x, p.y, p.z, q.x, q.y, q.z); }); });
+  const { geo, tri } = fanGeo(faces, f => f.poly.map(([x, y]) => [(f.ax + x * D) / S, 1 - (f.ay + y * D) / S]));
+  const egeo = new T.BufferGeometry(); egeo.setAttribute('position', new T.Float32BufferAttribute(edge, 3));
+  return built[def.id] = { def, faces, D, geo, egeo, triFace: tri };
+}
+
+/* ---------- Scène ---------- */
+const canvas = $('stage');
+const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
+const DPR = Math.min(devicePixelRatio || 1, 2);
+renderer.setPixelRatio(DPR);
+renderer.setClearColor(0xffffff, 1);
+renderer.outputEncoding = T.sRGBEncoding;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+const scene = new T.Scene();
+const FOV = 26, camera = new T.PerspectiveCamera(FOV, 1, 0.1, 80);
+scene.add(new T.HemisphereLight(0xffffff, 0xe4e1da, 0.78));
+const sun = new T.DirectionalLight(0xffffff, 0.36); sun.position.set(3.2, 6.5, 4.2); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5;
+Object.assign(sun.shadow.camera, { left: -5.5, right: 5.5, top: 5.5, bottom: -4.5, near: 1, far: 20 });
+scene.add(sun);
+const ground = new T.Mesh(new T.PlaneGeometry(40, 40), new T.ShadowMaterial({ opacity: 0.16 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.002; ground.receiveShadow = true; scene.add(ground);
+const tex = new T.CanvasTexture(atlas); tex.encoding = T.sRGBEncoding; tex.generateMipmaps = false; tex.minFilter = T.LinearFilter;
+tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+const OFFSET = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+const paperMat = new T.MeshLambertMaterial(Object.assign({ map: tex }, OFFSET));
+const edgeMat = new T.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 });
+const mesh = new T.Mesh(new T.BufferGeometry(), paperMat); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
+const edges = new T.LineSegments(new T.BufferGeometry(), edgeMat); scene.add(edges);
+
+/* ---------- Accessoires de l'établi, à taille réelle : ciseaux, scotch, bouchon, chutes de papier ---------- */
+const lin = hex => new T.Color(hex).convertSRGBToLinear();
+const propMeshes = [];
+function prop(geo, hex, parent, pos, rot) {
+  if (geo.index) geo = geo.toNonIndexed();
+  geo.computeVertexNormals();
+  const m = new T.Mesh(geo, new T.MeshLambertMaterial(Object.assign({ color: lin(hex), side: T.DoubleSide }, OFFSET)));
+  m.castShadow = m.receiveShadow = true;
+  if (pos) m.position.set(...pos); if (rot) m.rotation.set(...rot);
+  m.add(new T.LineSegments(new T.EdgesGeometry(geo, 24), edgeMat));
+  (parent || scene).add(m); propMeshes.push(m); return m;
+}
+const flat = (poly, th) => fanGeo(part('p', card(poly, th), [0, 0, 0], [-Math.PI / 2, 0, 0])).geo; // carte couchée au sol
+{
+  const sc = new T.Group(); sc.position.set(-.55, 0, 1.95); sc.rotation.y = 0.2; sc.scale.setScalar(.56); scene.add(sc);
+  const blade = [[-.9, 0], [-.2, -.08], [1.6, -.01], [1.6, .02], [-.2, .1], [-.9, .12]];
+  [1, -1].forEach(s => {
+    const b = prop(flat(blade.map(([x, y]) => [x, y * s]), .03), '#c5c9cf', sc, [0, s > 0 ? .02 : .05, 0], [0, s * .34, 0]);
+    prop(new T.TorusGeometry(.22, .06, 5, 14), '#f47b20', b, [-1.13, .02, -s * .07], [Math.PI / 2, 0, 0]);
+  });
+  const P2 = (x, y) => new T.Vector2(x, y);
+  const roll = new T.Group(); roll.position.set(1.85, 0, 1.0); roll.scale.setScalar(.72); scene.add(roll);
+  prop(new T.LatheGeometry([P2(.42, 0), P2(.64, 0), P2(.64, .34), P2(.42, .34), P2(.42, 0)], 20), '#efe3b8', roll);
+  prop(new T.LatheGeometry([P2(.37, 0), P2(.42, 0), P2(.42, .34), P2(.37, .34), P2(.37, 0)], 20), '#b58d5c', roll);
+  [[[[0, 0], [.34, .05], [.1, .3]], '#ffd500', [1.3, .006, 2.0], .4], [[[0, 0], [.3, 0], [.36, .2], [.05, .24]], '#4fb4e6', [-1.9, .006, 1.75], -.3],
+   [[[0, 0], [.22, .03], [.14, .26]], '#f08ab5', [-2.9, .006, -.1], 1.1], [[[0, 0], [.4, .02], [.3, .18]], '#8cc63f', [2.8, .006, .1], 2]]
+    .forEach(([poly, hex, pos, ry]) => prop(flat(poly, .008), hex, null, pos, [0, ry, 0]));
+}
+const capGroup = new T.Group(); capGroup.position.set(.85, 0, 1.6); scene.add(capGroup); // le bouchon prend la couleur du feutre en main
+const capA = prop(new T.CylinderGeometry(.115, .135, .4, 10), '#e2231a', capGroup, [0, .2, 0]);
+const capB = prop(new T.CylinderGeometry(.085, .115, .07, 10), '#e2231a', capGroup, [0, .435, 0]);
+
+/* ---------- État ---------- */
+const state = { m: 0, tip: 2, color: 3, step: 'picker', mode: 'draw', strokes: {}, flow: {} };
+let cur = null, dirty = true, texDirty = true, replaying = null, lastTouch = -1e9, flowDirty = true;
+const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const strokes = () => (state.strokes[MONSTERS[state.m].id] = state.strokes[MONSTERS[state.m].id] || []);
+const mk = (t = state.tip, c = state.color) => t + '-' + c;
+const getFlow = (k = mk()) => state.flow[k] === undefined ? 0.8 : state.flow[k];
+const setFlow = v => { state.flow[mk()] = clamp(v, 0, 1.2); flowDirty = true; };
+
+/* ---------- Peinture : lisse mais pas totalement couvrante. Chaque trait est posé sur un calque, puis fondu d'un bloc
+   avec son opacité : le papier ou la couleur du dessous transparaît un peu, et repasser couvre davantage.
+   Quand le feutre se vide, le trait se strie dans le sens du geste (pointes larges) ou saute (pointes fines). ---------- */
+const DRY = 0.4; // en dessous de ce niveau, le trait commence à accrocher
+const coverOf = flow => flow > 1 ? 0.95 : Math.round((0.68 + 0.2 * flow) * 100) / 100; // opacité d'une passe : 84 % au niveau de départ, 88 % feutre plein
+const mkc = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+const baseC = mkc(), bctx = baseC.getContext('2d'), layerC = mkc(), lctx = layerC.getContext('2d'); // dessin validé, trait en cours
+let open = null;
+function drawOp(op, c) { // op = [face, x0, y0, x1, y1, largeur, couleur], en unités dans le repère de la face
+  const f = cur.faces[op[0]], D = cur.D; if (!f) return null;
+  let x0 = f.ax + op[1] * D, y0 = f.ay + op[2] * D, x1 = f.ax + op[3] * D, y1 = f.ay + op[4] * D;
+  if (x0 === x1 && y0 === y1) x1 += 0.01;
+  c.save(); c.clip(f.clip);
+  c.strokeStyle = css(op[6]); c.lineWidth = Math.max(1.2, op[5] * D); c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.restore();
+  return f;
+}
+const rectOf = f => [Math.max(0, f.ax - PAD - 1), Math.max(0, f.ay - PAD - 1), f.w + 2 * PAD + 2, f.h + 2 * PAD + 2];
+function openLayer(a) { open = { a, faces: new Set(), dirty: new Set() }; }
+function paintOp(op) { const f = drawOp(op, lctx); if (f) { open.faces.add(f); open.dirty.add(f); } }
+function compose() { // ce qu'on voit = dessin validé + trait en cours, sur les seules faces touchées
+  for (const f of open.dirty) { const [x, y, w, h] = rectOf(f); ctx.globalAlpha = 1; ctx.drawImage(baseC, x, y, w, h, x, y, w, h); ctx.globalAlpha = open.a; ctx.drawImage(layerC, x, y, w, h, x, y, w, h); }
+  ctx.globalAlpha = 1; open.dirty.clear(); texDirty = true; dirty = true;
+}
+function commit(show = true) {
+  if (!open) return;
+  if (show) compose();
+  for (const f of open.faces) { const [x, y, w, h] = rectOf(f); bctx.globalAlpha = open.a; bctx.drawImage(layerC, x, y, w, h, x, y, w, h); lctx.clearRect(x, y, w, h); }
+  bctx.globalAlpha = 1; open = null;
+}
+function dripOp(op) { // les gouttes et coulures sont de la peinture épaisse : elles couvrent tout
+  const f = drawOp(op, bctx); if (!f) return; drawOp(op, ctx); if (open) open.dirty.add(f); texDirty = true; dirty = true;
+}
+function resetAtlas(withStrokes = true) {
+  open = null; lctx.clearRect(0, 0, S, S); bctx.globalAlpha = 1; bctx.fillStyle = PAPER; bctx.fillRect(0, 0, S, S);
+  if (withStrokes) for (const s of strokes()) { openLayer(s.a); for (const op of s.o) paintOp(op); commit(false); for (const op of s.d) drawOp(op, bctx); }
+  ctx.globalAlpha = 1; ctx.drawImage(baseC, 0, 0); texDirty = true; dirty = true;
+}
+const r4 = x => Math.round(x * 1e4) / 1e4;
+let st = null, sid = 0; const wet = [], drips = [];
+function addDrip(f, x, y, w, rgb) { // coulure : la peinture en trop descend le long de la face
+  if (Math.abs(f.n.y) > 0.6) return;
+  drips.push({ s: st.s, f, x, y, w: clamp(w * rand(.16, .3), .012, .075), rgb, left: rand(.08, .32) });
+}
+function lay(f, x0, y0, x1, y1, lw, rgb, cov) { // dépose la peinture d'un segment sur une face
+  const put = (a, b, c, d, wd) => { const op = [f.i, r4(a), r4(b), r4(c), r4(d), r4(wd), rgb]; st.s.o.push(op); paintOp(op); };
+  if (cov >= 1) return put(x0, y0, x1, y1, lw);
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy);
+  if (L < 1e-5 && lw * cur.D >= 6) { if (!st.s.o.length) put(x0, y0, x1, y1, lw * cov * 0.5); return; }
+  if (lw * cur.D < 6) { // pointe fine presque à sec : le trait s'amincit et saute par endroits
+    if (L < 1e-5 || .5 + .5 * Math.sin(st.dist * 9.1) + .35 * Math.sin(st.dist * 23.7) < 0.2 + cov * 1.25) put(x0, y0, x1, y1, lw * (0.55 + 0.45 * cov));
+    return;
+  }
+  const N = st.n, px = -dy / L, py = dx / L; // pointe large : des stries parallèles au geste, de moins en moins nombreuses
+  for (let j = 0; j < N; j++) {
+    const tr = st.tr[j]; if (cov <= tr.b + 0.2 * Math.sin(st.dist * 11 + tr.ph) + 0.1 * Math.sin(st.dist * 29 + tr.ph * 2)) continue;
+    const o = ((j + .5 + tr.j) / N - .5) * lw; put(x0 + px * o, y0 + py * o, x1 + px * o, y1 + py * o, lw / N * tr.w);
+  }
+}
+function segment(a, b) { // un trait entre deux points 3D : on le reporte sur chaque face que la pointe touche
+  const tip = TIPS[state.tip], flow = getFlow(), over = Math.max(0, flow - 1), len = a.p.distanceTo(b.p), now = performance.now();
+  st.dist += len;
+  const wob = 1 + 0.05 * Math.sin(st.dist * 41) + 0.035 * Math.sin(st.dist * 97 + 1.7); // le bord du trait n'est jamais parfaitement droit
+  const w = tip.mm * MM * wob * (1 + over * 1.6), r = w / 2, base = COLORS[state.color].rgb;
+  const cov = flow >= DRY ? 1 : 0.28 + 0.72 * flow / DRY;
+  const q = st.contam ? Math.round(st.contam.amt * 6) / 6 : 0, rgb = q > 0.1 ? mixRGB(base, st.contam.rgb, q) : base;
+  const fa = cur.faces[a.fi], fb = cur.faces[b.fi];
+  for (const f of cur.faces) {
+    const hit = f === fa || f === fb;
+    if (!hit && f.n.dot(fa.n) < -0.3 && f.n.dot(fb.n) < -0.3) continue; // jamais sur l'envers
+    const A = a.p.clone().sub(f.o), Bv = b.p.clone().sub(f.o);
+    let lw = w;
+    if (!hit) { const m = Math.min(Math.abs(A.dot(f.n)), Math.abs(Bv.dot(f.n))); if (m >= r) continue; lw = 2 * Math.sqrt(r * r - m * m); }
+    const ua = A.dot(f.u), va = A.dot(f.v), ub = Bv.dot(f.u), vb = Bv.dot(f.v), p = lw / 2;
+    if (Math.max(ua, ub) < f.minU - p || Math.min(ua, ub) > f.maxU + p || Math.max(va, vb) < f.minV - p || Math.min(va, vb) > f.maxV + p) continue;
+    const x = r4(ub - f.minU), y = r4(f.maxV - vb);
+    lay(f, ua - f.minU, f.maxV - va, x, y, lw, rgb, cov);
+    if (f === fb) {
+      // la pointe traverse une autre couleur encore fraîche : elle en embarque un peu et la traîne sur quelques centimètres
+      for (let i = wet.length - 1; i >= 0; i--) { const e = wet[i]; if (now - e.t > 6000) break;
+        if (e.sid !== st.id && e.fi === f.i && e.c !== state.color && Math.hypot(e.x - x, e.y - y) < e.r + p) { st.contam = { rgb: COLORS[e.c].rgb, amt: 0.3 }; break; } }
+      wet.push({ fi: f.i, x, y, r: p, c: state.color, t: now, sid: st.id });
+      if (over > 0.03 && Math.random() < 0.02) addDrip(f, x, y, w, rgb);
+    }
+  }
+  if (wet.length > 3000) wet.splice(0, 1500);
+  if (st.contam) st.contam.amt *= Math.exp(-len / 0.16);
+  setFlow(flow - (len / tip.reach + (len ? 0 : 0.002)) * (flow > 1 ? 7 : 1));
+  dirty = true;
+}
+const ray = new T.Raycaster(), ndc = new T.Vector2();
+function hitAt(x, y) {
+  const b = canvas.getBoundingClientRect();
+  ndc.set((x - b.left) / b.width * 2 - 1, -(y - b.top) / b.height * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const h = ray.intersectObjects([mesh, ...propMeshes], false)[0];
+  return h && h.object === mesh ? { p: h.point, fi: cur.triFace[h.faceIndex], dist: h.distance } : null;
+}
+function beginStroke(h) {
+  const n = clamp(Math.round(TIPS[state.tip].mm * MM * cur.D / 2.4), 3, 16);
+  st = { s: { t: state.tip, c: state.color, a: coverOf(getFlow()), o: [], d: [] }, dist: 0, contam: null, id: ++sid, n,
+    tr: Array.from({ length: n }, (_, j) => ({ b: j === (n >> 1) ? -1 : Math.random() * 0.95, ph: Math.random() * 6.28, j: rand(-.3, .3), w: rand(.85, 1.35) })) };
+  strokes().push(st.s); openLayer(st.s.a);
+  const over = getFlow() - 1;
+  segment(h, h);
+  if (over > 0.02) { // feutre trop chargé : une goutte se forme là où l'on pose la pointe
+    const f = cur.faces[h.fi], last = st.s.o[st.s.o.length - 1];
+    st.s.o.forEach(op => { if (op[0] === f.i) { const blob = op.slice(); blob[5] = r4(op[5] * 1.45); st.s.o.push(blob); paintOp(blob); } });
+    if (Math.random() < 0.75) addDrip(f, last[3], last[4], TIPS[state.tip].mm * MM * 1.3, last[6]);
+  }
+}
+function endStroke() {
+  if (!st) return;
+  commit(); $('hint').classList.add('off'); st = null; syncAll();
+}
+
+/* ---------- Secouer : la bille claque, la peinture revient. Trop secoué, ça bave. ---------- */
+let ac = null, noiseBuf = null;
+function clack(v = 1) {
+  try {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); noiseBuf = ac.createBuffer(1, 2048, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime, out = ac.createGain(); out.gain.value = 0.55 * v; out.connect(ac.destination);
+    const n = ac.createBufferSource(); n.buffer = noiseBuf; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = rand(1700, 2500); bp.Q.value = 3.5;
+    const g = ac.createGain(); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+    n.connect(bp); bp.connect(g); g.connect(out); n.start(t); n.stop(t + 0.06);
+    const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(rand(2500, 3100), t); o.frequency.exponentialRampToValueAtTime(1300, t + 0.035);
+    const g2 = ac.createGain(); g2.gain.setValueAtTime(0.32, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+    o.connect(g2); g2.connect(out); o.start(t); o.stop(t + 0.07);
+  } catch (_) {}
+}
+function shakeTick() { clack(); setFlow(getFlow() + 0.13); }
+function shakeBurst() {
+  for (let i = 0; i < 5; i++) setTimeout(shakeTick, i * 80);
+  for (const el of [$('pen'), $('shake')]) { el.classList.remove('shaking'); void el.offsetWidth; el.classList.add('shaking'); }
+}
+{
+  const pen = $('pen'); let d = null;
+  pen.addEventListener('pointerdown', e => { try { pen.setPointerCapture(e.pointerId); } catch (_) {} d = { x: e.clientX, y: e.clientY, ly: e.clientY, dir: 0, run: 0, total: 0 }; pen.classList.remove('shaking'); });
+  pen.addEventListener('pointermove', e => {
+    if (!d) return;
+    const dy = e.clientY - d.ly; d.ly = e.clientY; d.total += Math.abs(dy);
+    if (Math.abs(dy) > 1.5) { const s = Math.sign(dy); if (s !== d.dir) { if (d.run > 16) shakeTick(); d.dir = s; d.run = 0; } d.run += Math.abs(dy); }
+    pen.style.transform = `translate(${clamp((e.clientX - d.x) * .35, -18, 18)}px,${clamp(e.clientY - d.y, -60, 60)}px) rotate(${clamp((e.clientY - d.y) * .12, -8, 8)}deg)`;
+  });
+  const up = () => { if (!d) return; const tap = d.total < 8; d = null; pen.style.transform = ''; if (tap) shakeBurst(); };
+  pen.addEventListener('pointerup', up); pen.addEventListener('pointercancel', up);
+  pen.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); shakeBurst(); } });
+  $('shake').onclick = shakeBurst;
+  let lastM = 0, lastShake = 0; // sur un vrai téléphone : secouer l'appareil
+  addEventListener('devicemotion', e => { const a = e.accelerationIncludingGravity; if (!a || state.step !== 'studio') return; const m = Math.hypot(a.x || 0, a.y || 0, a.z || 0), now = performance.now();
+    if (Math.abs(m - lastM) > 9 && now - lastShake > 110) { shakeTick(); lastShake = now; } lastM = m; });
+}
+
+/* ---------- Caméra : orbite maison, cadrage qui évite l'interface ---------- */
+const orbit = { theta: 0.55, phi: 1.3, zoom: 1, tt: null };
+const view = { ox: 0, oy: 0, r: 8, tox: 0, toy: 0, tr: 8, first: true };
+const TARGET = v3(0, 1.12, 0), K = 2 * Math.tan(FOV * Math.PI / 360);
+function layout() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  let l = 0, t = 56, r = w, b = h;
+  if (state.step === 'picker') {
+    const pk = $('picker').getBoundingClientRect();
+    if (w > 760) l = Math.min(pk.right, w * 0.5);
+    else { t = $('picker').firstElementChild.getBoundingClientRect().bottom; b = $('picker').lastElementChild.getBoundingClientRect().top; }
+  } else {
+    const d = $('dock').offsetHeight; b = h - d - 26; t = w > 900 ? 60 : 150;
+    if (w > 900) { l = 110; r = w - 262; }
+    $('studio').style.setProperty('--dock-h', d + 'px');
+  }
+  const aw = Math.max(120, r - l), ah = Math.max(120, b - t);
+  view.tox = -((l + r) / 2 - w / 2); view.toy = -((t + b) / 2 - h / 2);
+  view.tr = Math.max(3.9 * h / (K * ah), (aw > ah * 1.15 ? 5.8 : 3.1) * h / (K * aw)); // large : on voit l'établi ; étroit : on serre sur le monstre
+  if (view.first) { view.ox = view.tox; view.oy = view.toy; view.r = view.tr; view.first = false; }
+  dirty = true;
+}
+function placeCamera(R) {
+  camera.position.set(TARGET.x + R * Math.sin(orbit.phi) * Math.sin(orbit.theta), TARGET.y + R * Math.cos(orbit.phi), TARGET.z + R * Math.sin(orbit.phi) * Math.cos(orbit.theta));
+  camera.lookAt(TARGET);
+}
+function applyCamera() {
+  const w = innerWidth, h = innerHeight;
+  camera.aspect = w / h; placeCamera(view.r * orbit.zoom); camera.setViewOffset(w, h, view.ox, view.oy, w, h);
+}
+function turn(dx, dy) { orbit.theta -= dx * 0.008; orbit.phi = clamp(orbit.phi - dy * 0.006, 0.18, 1.5); dirty = true; }
+function zoomBy(k) { orbit.zoom = clamp(orbit.zoom * k, 0.4, 1.5); dirty = true; }
+function snapshot(size = 1080) { // image carrée de la scène, pour le partage
+  renderer.setPixelRatio(1); renderer.setSize(size, size, false);
+  camera.aspect = 1; camera.clearViewOffset(); placeCamera(5.4 / K); camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+  const url = canvas.toDataURL('image/png');
+  renderer.setPixelRatio(DPR); layout(); return url;
+}
+
+/* ---------- Gestes ---------- */
+const ptrs = new Map(); let gest = null; const JUMP = 0.16;
+canvas.addEventListener('pointerdown', e => {
+  if (replaying) { stopReplay(); return; }
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); lastTouch = performance.now();
+  if (ptrs.size === 2) { endStroke(); const [a, b] = [...ptrs.values()]; gest = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; return; }
+  if (ptrs.size > 2) return;
+  const h = state.step === 'studio' && state.mode === 'draw' ? hitAt(e.clientX, e.clientY) : null;
+  if (h) { gest = { type: 'draw', last: h, x: e.clientX, y: e.clientY }; beginStroke(h); }
+  else { gest = { type: 'orbit', x: e.clientX, y: e.clientY }; canvas.classList.add('is-grabbing'); }
+});
+function drawTo(x, y) {
+  const dx = x - gest.x, dy = y - gest.y, n = clamp(Math.ceil(Math.hypot(dx, dy) / 4), 1, 90);
+  for (let i = 1; i <= n; i++) {
+    const h = hitAt(gest.x + dx * i / n, gest.y + dy * i / n);
+    if (!h) { gest.last = null; continue; }
+    if (gest.last && gest.last.p.distanceTo(h.p) < JUMP) segment(gest.last, h); else segment(h, h);
+    gest.last = h;
+  }
+  gest.x = x; gest.y = y;
+}
+canvas.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId);
+  if (!p) { hover(e); return; }
+  lastTouch = performance.now();
+  if (gest && gest.type === 'pinch' && ptrs.size === 2) {
+    p.x = e.clientX; p.y = e.clientY; const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    zoomBy(gest.d / Math.max(1, d)); turn(cx - gest.cx, cy - gest.cy); gest.d = d; gest.cx = cx; gest.cy = cy; return;
+  }
+  if (!gest) return;
+  if (gest.type === 'draw' && st) { for (const c of (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e])) drawTo(c.clientX, c.clientY); hover(e); }
+  else if (gest.type === 'orbit') { turn(e.clientX - gest.x, e.clientY - gest.y); gest.x = e.clientX; gest.y = e.clientY; }
+  p.x = e.clientX; p.y = e.clientY;
+});
+function release(e) {
+  if (!ptrs.delete(e.pointerId)) return;
+  if (gest && gest.type === 'draw') endStroke();
+  if (ptrs.size === 0 || (gest && gest.type !== 'pinch')) gest = null;
+  canvas.classList.remove('is-grabbing');
+}
+canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
+canvas.addEventListener('pointerleave', () => { $('ring').style.opacity = 0; });
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); lastTouch = performance.now(); }, { passive: false });
+function hover(e) { // anneau à la taille réelle de la pointe, à la souris
+  const ring = $('ring');
+  if (e.pointerType !== 'mouse' || state.step !== 'studio' || state.mode !== 'draw' || replaying) { ring.style.opacity = 0; canvas.classList.remove('is-draw'); return; }
+  const h = hitAt(e.clientX, e.clientY);
+  canvas.classList.toggle('is-draw', !!h);
+  if (!h) { ring.style.opacity = 0; return; }
+  const ppu = innerHeight / (K * h.dist), d = Math.max(7, TIPS[state.tip].mm * MM * ppu);
+  ring.style.cssText = `opacity:1;width:${d}px;height:${d}px;left:${e.clientX}px;top:${e.clientY}px`;
+}
+
+/* ---------- Interface ---------- */
+const fr = n => String(n).replace('.', ',');
+let toastT = 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+function setMonster(i) {
+  state.m = (i + MONSTERS.length) % MONSTERS.length; cur = buildMonster(MONSTERS[state.m]);
+  mesh.geometry = cur.geo; edges.geometry = cur.egeo; drips.length = 0; wet.length = 0; resetAtlas();
+  [...$('chips').children].forEach((c, k) => { c.setAttribute('aria-checked', k === state.m); c.tabIndex = k === state.m ? 0 : -1; });
+  $('go').textContent = 'Customiser ' + MONSTERS[state.m].name; syncAll();
+}
+function setTip(i) { state.tip = i; [...$('tips').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  $('tip-name').textContent = `${TIPS[i].id} · ${TIPS[i].label} · ${fr(TIPS[i].mm)} mm`; $('pen-id').textContent = TIPS[i].id; flowDirty = true; renderCart(); }
+function setColor(i) {
+  state.color = i; const { name, hex, rgb } = COLORS[i];
+  [...$('swatches').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('color-name').textContent = name;
+  const lum = (0.299 * (rgb >> 16) + 0.587 * (rgb >> 8 & 255) + 0.114 * (rgb & 255)) / 255;
+  document.documentElement.style.setProperty('--accent', hex);
+  document.documentElement.style.setProperty('--accent-ink', lum > 0.62 ? '#15130f' : '#ffffff');
+  capA.material.color.copy(lin(hex)); capB.material.color.copy(lin(hex)); flowDirty = true; dirty = true; renderCart();
+}
+function setMode(m) { state.mode = m; $('mode-draw').setAttribute('aria-pressed', m === 'draw'); $('mode-turn').setAttribute('aria-pressed', m === 'turn'); canvas.classList.remove('is-draw'); $('ring').style.opacity = 0; }
+function setStep(s) {
+  state.step = s; $('picker').hidden = s !== 'picker'; $('studio').hidden = s !== 'studio';
+  if (s === 'studio') { $('hint').classList.toggle('off', strokes().length > 0);
+    const two = Math.PI * 2, d = (((0.5 - orbit.theta) % two) + two + Math.PI) % two - Math.PI; // le monstre se présente de trois quarts face
+    if (reduced) orbit.theta += d; else orbit.tt = orbit.theta + d; }
+  else orbit.tt = null;
+  layout();
+}
+function cartItems() { const seen = new Map(); for (const id in state.strokes) for (const s of state.strokes[id]) { const k = mk(s.t, s.c); if (!seen.has(k)) seen.set(k, { t: s.t, c: s.c }); } return [...seen.values()]; }
+function renderCart() {
+  const items = cartItems(), ul = $('cart-list'); ul.textContent = '';
+  items.forEach(({ t, c }) => {
+    const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', COLORS[c].hex);
+    b.style.setProperty('--l', Math.round(clamp(getFlow(mk(t, c)), 0, 1) * 100) + '%'); b.setAttribute('aria-current', t === state.tip && c === state.color);
+    b.innerHTML = `<i class="dot"></i><span class="nm">${TIPS[t].id} · ${COLORS[c].name}</span><span class="sub">pointe ${TIPS[t].label}, ${fr(TIPS[t].mm)} mm</span><i class="lv"></i>`;
+    b.onclick = () => { setTip(t); setColor(c); }; li.append(b); ul.append(li);
+  });
+  $('cart-n').textContent = items.length; $('cart-empty').hidden = items.length > 0; $('cart-cta').disabled = !items.length;
+  $('cart-toggle').textContent = 'Feutres · ' + items.length;
+}
+function syncAll() { const n = cur ? strokes().length : 0; $('undo').disabled = $('clear').disabled = $('replay').disabled = !n; renderCart(); }
+function syncFlow() {
+  const f = getFlow(); document.documentElement.style.setProperty('--lvl', Math.round(clamp(f, 0, 1) * 100) + '%');
+  $('paint-name').textContent = f > 1.02 ? 'trop-plein, ça va baver' : f < 0.25 ? 'presque à sec, secoue' : Math.round(f * 100) + ' %';
+  $('shake').classList.toggle('low', f < 0.25);
+  const row = [...$('cart-list').querySelectorAll('button')].find(b => b.getAttribute('aria-current') === 'true'); if (row) row.style.setProperty('--l', Math.round(clamp(f, 0, 1) * 100) + '%');
+}
+function undo() { if (replaying) stopReplay(); endStroke(); drips.length = 0; if (strokes().pop()) { resetAtlas(); syncAll(); } }
+function replayStep(R) { // rejoue une opération : les traits passent par le calque, comme à la main
+  const s = R.list[R.si], n = s.o.length;
+  if (R.oi === 0) openLayer(s.a);
+  if (R.oi < n) { paintOp(s.o[R.oi++]); if (R.oi === n) commit(); }
+  else if (R.oi < n + s.d.length) dripOp(s.d[R.oi++ - n]);
+  if (R.oi >= n + s.d.length) { commit(); R.si++; R.oi = 0; }
+  R.done++;
+}
+function startReplay() {
+  if (replaying) return stopReplay();
+  endStroke();
+  const list = strokes().slice(), total = list.reduce((n, s) => n + s.o.length + s.d.length, 0); if (!total) return;
+  drips.length = 0; resetAtlas(false);
+  replaying = { list, si: 0, oi: 0, done: 0, total, t0: performance.now(), dur: clamp(total * 5, 2600, 7500), theta: orbit.theta };
+  $('replay').textContent = 'Arrêter';
+}
+function stopReplay() {
+  if (!replaying) return;
+  while (replaying.si < replaying.list.length) replayStep(replaying);
+  orbit.theta = replaying.theta; replaying = null; $('replay').textContent = 'Rejouer'; dirty = true;
+}
+
+MONSTERS.forEach((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'stick chip'; b.setAttribute('role', 'radio');
+  b.innerHTML = `<b>${m.name}</b><span>${m.tag}</span>`; b.onclick = () => setMonster(i); $('chips').append(b); });
+$('chips').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); setMonster(state.m + d); $('chips').children[state.m].focus(); });
+TIPS.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tip'; b.title = `${t.id}, pointe ${t.label}, ${fr(t.mm)} mm`;
+  b.innerHTML = `<u style="--t:${t.px}px"></u>${t.id}`; b.onclick = () => setTip(i); $('tips').append(b); });
+COLORS.forEach(({ name, hex }, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.style.setProperty('--c', hex); b.title = name; b.setAttribute('aria-label', name); b.onclick = () => setColor(i); $('swatches').append(b); });
+$('go').onclick = () => setStep('studio');
+$('back').onclick = () => { stopReplay(); setStep('picker'); };
+$('mode-draw').onclick = () => setMode('draw'); $('mode-turn').onclick = () => setMode('turn');
+$('undo').onclick = undo; $('replay').onclick = startReplay;
+$('clear').onclick = () => { stopReplay(); endStroke(); drips.length = 0; strokes().length = 0; resetAtlas(); syncAll(); };
+$('cart-toggle').onclick = () => { const o = $('cart').classList.toggle('open'); $('cart-toggle').setAttribute('aria-expanded', o); };
+$('cart-cta').onclick = () => toast('Prototype : ce bouton mènera vers les points de vente, avec ta liste de feutres.');
+addEventListener('keydown', e => {
+  if (state.step !== 'studio') return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  else if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey && !e.repeat && e.target === document.body) shakeBurst();
+  else if (e.key === 'Escape' && !$('share').hidden) $('share').hidden = true;
+});
+addEventListener('resize', layout);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+
+/* ---------- Partage (prototype) : une vraie image, un lien d'exemple ---------- */
+let shareURL = '';
+const shareBlob = () => fetch(shareURL).then(r => r.blob());
+$('share-open').onclick = () => { stopReplay(); shareURL = snapshot(); $('share-img').src = shareURL; $('share-msg').textContent = ''; $('share').hidden = false; $('share-close').focus(); };
+$('share-close').onclick = () => { $('share').hidden = true; };
+$('share').addEventListener('pointerdown', e => { if (e.target === $('share')) $('share').hidden = true; });
+$('share-copy').onclick = async () => {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': shareBlob() })]); $('share-msg').textContent = 'Image copiée. Colle-la où tu veux.'; }
+  catch (_) { $('share-msg').textContent = 'Copie impossible ici. Fais un clic droit ou un appui long sur l\'image pour l\'enregistrer.'; }
+};
+$('share-link').onclick = async () => {
+  const link = 'https://example.com/monstres/' + MONSTERS[state.m].id + '-demo';
+  try { await navigator.clipboard.writeText(link); $('share-msg').textContent = 'Lien d\'exemple copié : ' + link; }
+  catch (_) { $('share-msg').textContent = 'Lien d\'exemple : ' + link; }
+};
+$('share-save').onclick = () => {
+  const a = document.createElement('a'); a.href = shareURL; a.download = 'monstre-' + MONSTERS[state.m].id + '.png'; a.click();
+  $('share-msg').textContent = 'Image téléchargée.';
+};
+
+/* ---------- Boucle : on ne redessine que si quelque chose a bougé ---------- */
+let prev = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+  if (replaying) {
+    const k = Math.min(1, (now - replaying.t0) / replaying.dur), to = Math.floor(k * replaying.total);
+    while (replaying.si < replaying.list.length && replaying.done < to) replayStep(replaying);
+    if (!reduced) orbit.theta = replaying.theta + k * Math.PI * 2;
+    dirty = true; if (k >= 1) stopReplay();
+  } else if (state.step === 'picker' && !reduced && now - lastTouch > 2500) { orbit.theta += dt * 0.3; dirty = true; }
+  for (let i = drips.length - 1; i >= 0; i--) { // les coulures descendent doucement
+    const d = drips[i]; if (replaying || !strokes().includes(d.s)) { drips.splice(i, 1); continue; }
+    const step = Math.min(d.left, dt * 0.3), op = [d.f.i, r4(d.x), r4(d.y), r4(d.x), r4(d.y + step), r4(d.w), d.rgb];
+    d.s.d.push(op); dripOp(op); d.y += step; d.left -= step;
+    if (d.left <= 0) { const bead = [d.f.i, r4(d.x), r4(d.y), r4(d.x), r4(d.y), r4(d.w * 1.5), d.rgb]; d.s.d.push(bead); dripOp(bead); drips.splice(i, 1); }
+  }
+  if (orbit.tt !== null) { const d = orbit.tt - orbit.theta; if (Math.abs(d) < 0.002 || now - lastTouch < 250) orbit.tt = null; else { orbit.theta += d * (1 - Math.pow(0.002, dt)); dirty = true; } }
+  const ex = view.tox - view.ox, ey = view.toy - view.oy, er = view.tr - view.r;
+  if (Math.abs(ex) + Math.abs(ey) > 0.5 || Math.abs(er) > 0.003) { const a = reduced ? 1 : 1 - Math.pow(0.002, dt); view.ox += ex * a; view.oy += ey * a; view.r += er * a; dirty = true; }
+  if (flowDirty) { syncFlow(); flowDirty = false; }
+  if (open && open.dirty.size) compose();
+  if (texDirty) { tex.needsUpdate = true; texDirty = false; dirty = true; }
+  if (dirty) { applyCamera(); renderer.render(scene, camera); dirty = false; }
+  requestAnimationFrame(frame);
+}
+
+setTip(state.tip); setColor(state.color);
+setMonster(state.m); setMode('draw'); setStep(state.step);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
