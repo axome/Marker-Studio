@@ -589,15 +589,19 @@ function beginStroke(h) {
 }
 function endStroke() {
   if (!st) return;
-  commit(); $('hint').classList.add('off'); st = null; syncAll();
+  commit(); scratchStop(); $('hint').classList.add('off'); st = null; syncAll();
 }
 
 /* ---------- Secouer : la bille claque, la peinture revient. Trop secoué, ça bave. ---------- */
 let ac = null, noiseBuf = null;
+function audio() {
+  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); noiseBuf = ac.createBuffer(1, 2048, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
 function clack(v = 1) {
   try {
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); noiseBuf = ac.createBuffer(1, 2048, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    if (ac.state === 'suspended') ac.resume();
+    audio();
     const t = ac.currentTime, out = ac.createGain(); out.gain.value = 0.55 * v; out.connect(ac.destination);
     const n = ac.createBufferSource(); n.buffer = noiseBuf; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = rand(1700, 2500); bp.Q.value = 3.5;
     const g = ac.createGain(); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
@@ -606,6 +610,30 @@ function clack(v = 1) {
     const g2 = ac.createGain(); g2.gain.setValueAtTime(0.32, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
     o.connect(g2); g2.connect(out); o.start(t); o.stop(t + 0.07);
   } catch (_) {}
+}
+/* ---------- Frottement de la pointe sur le papier : une boucle dont le volume suit la vitesse du geste ---------- */
+let scratchBuf = null, scratch = null;
+function loadScratch() {
+  if (scratchBuf !== null) return; scratchBuf = false;
+  try { fetch('dessine.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => audio().decodeAudioData(b, ok, ko))).then(b => { scratchBuf = b; }).catch(() => {}); } catch (_) {}
+}
+function scratchStart() {
+  if (!scratchBuf) return;
+  const src = audio().createBufferSource(), g = ac.createGain(), end = scratchBuf.duration;
+  src.buffer = scratchBuf; src.loop = true; src.loopStart = 0.05; src.loopEnd = end - 0.05; // on évite le silence d'encodage aux bords du mp3
+  src.playbackRate.value = [1.16, 1.08, 1, 0.92, 0.84][state.tip] * rand(0.97, 1.03); // pointe fine plus aiguë, large plus grave
+  g.gain.value = 0; src.connect(g); g.connect(ac.destination); src.start(0, rand(0.05, end - 0.1));
+  scratch = { src, g, k: [0.55, 0.7, 0.85, 1, 1.1][state.tip] };
+}
+function scratchSpeed(v) { // v en px/ms ; le son retombe tout seul si la main s'arrête
+  if (!scratch) return;
+  const t = ac.currentTime, gain = scratch.g.gain;
+  gain.cancelScheduledValues(t); gain.setTargetAtTime(clamp(v / 1.4, 0, 1) * 0.8 * scratch.k, t, 0.02); gain.setTargetAtTime(0, t + 0.07, 0.05);
+}
+function scratchStop() {
+  if (!scratch) return;
+  const { src, g } = scratch, t = ac.currentTime; scratch = null;
+  g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.03); src.stop(t + 0.25);
 }
 function shakeTick() { clack(); setFlow(getFlow() + 0.13); }
 function shakeBurst() {
@@ -680,7 +708,7 @@ canvas.addEventListener('pointerdown', e => {
   if (ptrs.size === 2) { endStroke(); const [a, b] = [...ptrs.values()]; gest = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; return; }
   if (ptrs.size > 2) return;
   const h = state.step === 'studio' && state.mode === 'draw' ? hitAt(e.clientX, e.clientY) : null;
-  if (h) { gest = { type: 'draw', last: h, x: e.clientX, y: e.clientY }; beginStroke(h); }
+  if (h) { gest = { type: 'draw', last: h, x: e.clientX, y: e.clientY, t: e.timeStamp }; beginStroke(h); scratchStart(); }
   else { gest = { type: 'orbit', x: e.clientX, y: e.clientY }; canvas.classList.add('is-grabbing'); }
 });
 function drawTo(x, y) {
@@ -703,7 +731,11 @@ canvas.addEventListener('pointermove', e => {
     zoomBy(gest.d / Math.max(1, d)); turn(cx - gest.cx, cy - gest.cy); gest.d = d; gest.cx = cx; gest.cy = cy; return;
   }
   if (!gest) return;
-  if (gest.type === 'draw' && st) { for (const c of (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e])) drawTo(c.clientX, c.clientY); hover(e); }
+  if (gest.type === 'draw' && st) {
+    const x0 = gest.x, y0 = gest.y, t0 = gest.t;
+    for (const c of (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e])) drawTo(c.clientX, c.clientY);
+    gest.t = e.timeStamp; scratchSpeed(gest.last ? Math.hypot(gest.x - x0, gest.y - y0) / Math.max(4, gest.t - t0) : 0); hover(e);
+  }
   else if (gest.type === 'orbit') { turn(e.clientX - gest.x, e.clientY - gest.y); gest.x = e.clientX; gest.y = e.clientY; }
   p.x = e.clientX; p.y = e.clientY;
 });
@@ -803,7 +835,7 @@ $('chips').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDo
 TIPS.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tip'; b.title = `${t.id}, pointe ${t.label}, ${fr(t.mm)} mm`;
   b.innerHTML = `<u style="--t:${t.px}px"></u>${t.id}`; b.onclick = () => setTip(i); $('tips').append(b); });
 COLORS.forEach(({ name, hex }, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.style.setProperty('--c', hex); b.title = name; b.setAttribute('aria-label', name); b.onclick = () => setColor(i); $('swatches').append(b); });
-$('go').onclick = () => setStep('studio');
+$('go').onclick = () => { loadScratch(); setStep('studio'); };
 $('back').onclick = () => { stopReplay(); setStep('picker'); };
 $('mode-draw').onclick = () => setMode('draw'); $('mode-turn').onclick = () => setMode('turn');
 $('undo').onclick = undo; $('replay').onclick = startReplay;

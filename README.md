@@ -2,7 +2,7 @@
 
 Prototype Axome : un mini-jeu « testeur de feutres peinture ». On choisit un monstre en papier plié, puis on le colorie en 3D au feutre peinture (pointes PC-1M à PC-17K, peinture qui s'épuise, secouer pour recharger, bavures, panier de feutres, rejouer, partage d'image).
 
-Page statique, sans build : `index.html` + `vendor/three.min.js` (Three.js r128, MIT).
+Page statique, sans build : `index.html`, `vendor/three.min.js` (Three.js r128, MIT) et `dessine.mp3` (frottement de la pointe, joué en boucle pendant le dessin).
 
 ## Lancer en local
 
