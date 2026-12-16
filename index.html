@@ -592,35 +592,32 @@ function endStroke() {
   commit(); scratchStop(); $('hint').classList.add('off'); st = null; syncAll();
 }
 
-/* ---------- Secouer : la bille claque, la peinture revient. Trop secoué, ça bave. ---------- */
-let ac = null, noiseBuf = null;
+/* ---------- Sons enregistrés : la bille qui claque quand on secoue, la pointe qui frotte le papier ---------- */
+let ac = null, scratch = null; const sfx = {};
 function audio() {
-  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); noiseBuf = ac.createBuffer(1, 2048, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
   if (ac.state === 'suspended') ac.resume();
   return ac;
 }
-function clack(v = 1) {
-  try {
-    audio();
-    const t = ac.currentTime, out = ac.createGain(); out.gain.value = 0.55 * v; out.connect(ac.destination);
-    const n = ac.createBufferSource(); n.buffer = noiseBuf; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = rand(1700, 2500); bp.Q.value = 3.5;
-    const g = ac.createGain(); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-    n.connect(bp); bp.connect(g); g.connect(out); n.start(t); n.stop(t + 0.06);
-    const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(rand(2500, 3100), t); o.frequency.exponentialRampToValueAtTime(1300, t + 0.035);
-    const g2 = ac.createGain(); g2.gain.setValueAtTime(0.32, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
-    o.connect(g2); g2.connect(out); o.start(t); o.stop(t + 0.07);
-  } catch (_) {}
+function loadSounds() {
+  if (sfx.loading) return; sfx.loading = true;
+  for (const k of ['dessine', 'secoue']) fetch(k + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => audio().decodeAudioData(b, ok, ko))).then(b => { sfx[k] = b; }).catch(() => {});
 }
-/* ---------- Frottement de la pointe sur le papier : une boucle dont le volume suit la vitesse du geste ---------- */
-let scratchBuf = null, scratch = null;
-function loadScratch() {
-  if (scratchBuf !== null) return; scratchBuf = false;
-  try { fetch('dessine.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => audio().decodeAudioData(b, ok, ko))).then(b => { scratchBuf = b; }).catch(() => {}); } catch (_) {}
+// début de chaque claquement de bille dans secoue.mp3 (en secondes) : un coup de secousse en joue un, au hasard
+const CLACKS = [0.064, 0.178, 0.294, 0.408, 0.516, 0.634, 0.752, 0.864, 0.986, 1.098, 1.22, 1.34, 1.45, 1.572, 1.682, 1.8];
+function clack() {
+  if (!sfx.secoue) return;
+  const src = audio().createBufferSource(), g = ac.createGain(), t = ac.currentTime;
+  src.buffer = sfx.secoue; src.playbackRate.value = rand(0.94, 1.06);
+  g.gain.setValueAtTime(1.3, t); g.gain.setTargetAtTime(0, t + 0.07, 0.015);
+  src.connect(g); g.connect(ac.destination);
+  src.start(t, CLACKS[Math.random() * CLACKS.length | 0] - 0.004, 0.11);
 }
+/* ---------- Frottement : une boucle dont le volume suit la vitesse du geste ---------- */
 function scratchStart() {
-  if (!scratchBuf) return;
-  const src = audio().createBufferSource(), g = ac.createGain(), end = scratchBuf.duration;
-  src.buffer = scratchBuf; src.loop = true; src.loopStart = 0.05; src.loopEnd = end - 0.05; // on évite le silence d'encodage aux bords du mp3
+  if (!sfx.dessine) return;
+  const src = audio().createBufferSource(), g = ac.createGain(), end = sfx.dessine.duration;
+  src.buffer = sfx.dessine; src.loop = true; src.loopStart = 0.05; src.loopEnd = end - 0.05; // on évite le silence d'encodage aux bords du mp3
   src.playbackRate.value = [1.16, 1.08, 1, 0.92, 0.84][state.tip] * rand(0.97, 1.03); // pointe fine plus aiguë, large plus grave
   g.gain.value = 0; src.connect(g); g.connect(ac.destination); src.start(0, rand(0.05, end - 0.1));
   scratch = { src, g, k: [0.55, 0.7, 0.85, 1, 1.1][state.tip] };
@@ -628,7 +625,8 @@ function scratchStart() {
 function scratchSpeed(v) { // v en px/ms ; le son retombe tout seul si la main s'arrête
   if (!scratch) return;
   const t = ac.currentTime, gain = scratch.g.gain;
-  gain.cancelScheduledValues(t); gain.setTargetAtTime(clamp(v / 1.4, 0, 1) * 0.8 * scratch.k, t, 0.02); gain.setTargetAtTime(0, t + 0.07, 0.05);
+  // dessine.mp3 est enregistré très bas (crête -31 dBFS) : x18 le ramène vers -6 dBFS à pleine vitesse, sans saturer
+  gain.cancelScheduledValues(t); gain.setTargetAtTime(clamp(v / 0.6, 0, 1) * 18 * scratch.k, t, 0.02); gain.setTargetAtTime(0, t + 0.07, 0.05);
 }
 function scratchStop() {
   if (!scratch) return;
@@ -835,7 +833,7 @@ $('chips').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDo
 TIPS.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tip'; b.title = `${t.id}, pointe ${t.label}, ${fr(t.mm)} mm`;
   b.innerHTML = `<u style="--t:${t.px}px"></u>${t.id}`; b.onclick = () => setTip(i); $('tips').append(b); });
 COLORS.forEach(({ name, hex }, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.style.setProperty('--c', hex); b.title = name; b.setAttribute('aria-label', name); b.onclick = () => setColor(i); $('swatches').append(b); });
-$('go').onclick = () => { loadScratch(); setStep('studio'); };
+$('go').onclick = () => { loadSounds(); setStep('studio'); };
 $('back').onclick = () => { stopReplay(); setStep('picker'); };
 $('mode-draw').onclick = () => setMode('draw'); $('mode-turn').onclick = () => setMode('turn');
 $('undo').onclick = undo; $('replay').onclick = startReplay;
