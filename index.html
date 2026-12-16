@@ -474,13 +474,15 @@ const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const strokes = () => (state.strokes[MONSTERS[state.m].id] = state.strokes[MONSTERS[state.m].id] || []);
 const mk = (t = state.tip, c = state.color) => t + '-' + c;
 const getFlow = (k = mk()) => state.flow[k] === undefined ? 0.8 : state.flow[k];
-const setFlow = v => { state.flow[mk()] = clamp(v, 0, 1.2); flowDirty = true; };
+const setFlow = v => { state.flow[mk()] = clamp(v, -FADE, 1.2); flowDirty = true; };
 
 /* ---------- Peinture : lisse mais pas totalement couvrante. Chaque trait est posé sur un calque, puis fondu d'un bloc
    avec son opacité : le papier ou la couleur du dessous transparaît un peu, et repasser couvre davantage.
    Quand le feutre se vide, le trait se strie dans le sens du geste (pointes larges) ou saute (pointes fines). ---------- */
 const DRY = 0.4; // en dessous de ce niveau, le trait commence à accrocher
 const coverOf = flow => flow > 1 ? 0.95 : Math.round((0.68 + 0.2 * flow) * 100) / 100; // opacité d'une passe : 84 % au niveau de départ, 88 % feutre plein
+// Feutre vide (niveau négatif) : si l'on insiste, l'opacité du trait baisse par paliers jusqu'à ne plus rien déposer
+const FADE = 0.2, fadeOf = (a0, flow) => Math.round(a0 * clamp(1 + flow / FADE, 0, 1) * 20) / 20;
 const mkc = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
 const baseC = mkc(), bctx = baseC.getContext('2d'), layerC = mkc(), lctx = layerC.getContext('2d'); // dessin validé, trait en cours
 let open = null;
@@ -496,6 +498,7 @@ function drawOp(op, c) { // op = [face, x0, y0, x1, y1, largeur, couleur], en un
 const rectOf = f => [Math.max(0, f.ax - PAD - 1), Math.max(0, f.ay - PAD - 1), f.w + 2 * PAD + 2, f.h + 2 * PAD + 2];
 function openLayer(a) { open = { a, faces: new Set(), dirty: new Set() }; }
 function paintOp(op) { const f = drawOp(op, lctx); if (f) { open.faces.add(f); open.dirty.add(f); } }
+function applyOp(op, show) { if (op[0] === 'a') { commit(show); openLayer(op[1]); } else paintOp(op); } // ['a', opacité] : le trait continue sur un calque plus pâle
 function compose() { // ce qu'on voit = dessin validé + trait en cours, sur les seules faces touchées
   for (const f of open.dirty) { const [x, y, w, h] = rectOf(f); ctx.globalAlpha = 1; ctx.drawImage(baseC, x, y, w, h, x, y, w, h); ctx.globalAlpha = open.a; ctx.drawImage(layerC, x, y, w, h, x, y, w, h); }
   ctx.globalAlpha = 1; open.dirty.clear(); texDirty = true; dirty = true;
@@ -511,7 +514,7 @@ function dripOp(op) { // les gouttes et coulures sont de la peinture épaisse : 
 }
 function resetAtlas(withStrokes = true) {
   open = null; lctx.clearRect(0, 0, S, S); bctx.globalAlpha = 1; bctx.fillStyle = PAPER; bctx.fillRect(0, 0, S, S);
-  if (withStrokes) for (const s of strokes()) { openLayer(s.a); for (const op of s.o) paintOp(op); commit(false); for (const op of s.d) drawOp(op, bctx); }
+  if (withStrokes) for (const s of strokes()) { openLayer(s.a); for (const op of s.o) applyOp(op, false); commit(false); for (const op of s.d) drawOp(op, bctx); }
   ctx.globalAlpha = 1; ctx.drawImage(baseC, 0, 0); texDirty = true; dirty = true;
 }
 const r4 = x => Math.round(x * 1e4) / 1e4;
@@ -537,10 +540,11 @@ function lay(f, x0, y0, x1, y1, lw, rgb, cov) { // dépose la peinture d'un segm
 }
 function segment(a, b) { // un trait entre deux points 3D : on le reporte sur chaque face que la pointe touche
   const tip = TIPS[state.tip], flow = getFlow(), over = Math.max(0, flow - 1), len = a.p.distanceTo(b.p), now = performance.now();
+  if (flow < 0) { const fd = fadeOf(st.a0, flow); if (fd <= 0) return; if (fd !== open.a) { st.s.o.push(['a', fd]); commit(); openLayer(fd); } }
   st.dist += len;
   const wob = 1 + 0.05 * Math.sin(st.dist * 41) + 0.035 * Math.sin(st.dist * 97 + 1.7); // le bord du trait n'est jamais parfaitement droit
   const w = tip.mm * MM * wob * (1 + over * 1.6), r = w / 2, base = COLORS[state.color].rgb;
-  const cov = flow >= DRY ? 1 : 0.28 + 0.72 * flow / DRY;
+  const cov = flow >= DRY ? 1 : 0.28 + 0.72 * Math.max(0, flow) / DRY;
   const q = st.contam ? Math.round(st.contam.amt * 6) / 6 : 0, rgb = q > 0.1 ? mixRGB(base, st.contam.rgb, q) : base;
   const fa = cur.faces[a.fi], fb = cur.faces[b.fi];
   for (const f of cur.faces) {
@@ -576,7 +580,8 @@ function hitAt(x, y) {
 }
 function beginStroke(h) {
   const n = clamp(Math.round(TIPS[state.tip].mm * MM * cur.D / 2.4), 3, 16);
-  st = { s: { t: state.tip, c: state.color, a: coverOf(getFlow()), o: [], d: [] }, dist: 0, contam: null, id: ++sid, n,
+  const f0 = getFlow(), a0 = coverOf(Math.max(0, f0));
+  st = { s: { t: state.tip, c: state.color, a: f0 < 0 ? fadeOf(a0, f0) : a0, o: [], d: [] }, a0, dist: 0, contam: null, id: ++sid, n,
     tr: Array.from({ length: n }, (_, j) => ({ b: j === (n >> 1) ? -1 : Math.random() * 0.95, ph: Math.random() * 6.28, j: rand(-.3, .3), w: rand(.85, 1.35) })) };
   strokes().push(st.s); openLayer(st.s.a);
   const over = getFlow() - 1;
@@ -633,7 +638,7 @@ function scratchStop() {
   const { src, g } = scratch, t = ac.currentTime; scratch = null;
   g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.03); src.stop(t + 0.25);
 }
-function shakeTick() { clack(); setFlow(getFlow() + 0.13); }
+function shakeTick() { clack(); setFlow(Math.max(0, getFlow()) + 0.13); }
 function shakeBurst() {
   for (let i = 0; i < 5; i++) setTimeout(shakeTick, i * 80);
   for (const el of [$('pen'), $('shake')]) { el.classList.remove('shaking'); void el.offsetWidth; el.classList.add('shaking'); }
@@ -800,7 +805,7 @@ function renderCart() {
 function syncAll() { const n = cur ? strokes().length : 0; $('undo').disabled = $('clear').disabled = $('replay').disabled = !n; renderCart(); }
 function syncFlow() {
   const f = getFlow(); document.documentElement.style.setProperty('--lvl', Math.round(clamp(f, 0, 1) * 100) + '%');
-  $('paint-name').textContent = f > 1.02 ? 'trop-plein, ça va baver' : f < 0.25 ? 'presque à sec, secoue' : Math.round(f * 100) + ' %';
+  $('paint-name').textContent = f > 1.02 ? 'trop-plein, ça va baver' : f <= 0 ? 'à sec, secoue' : f < 0.25 ? 'presque à sec, secoue' : Math.round(f * 100) + ' %';
   $('shake').classList.toggle('low', f < 0.25);
   const row = [...$('cart-list').querySelectorAll('button')].find(b => b.getAttribute('aria-current') === 'true'); if (row) row.style.setProperty('--l', Math.round(clamp(f, 0, 1) * 100) + '%');
 }
@@ -808,7 +813,7 @@ function undo() { if (replaying) stopReplay(); endStroke(); drips.length = 0; if
 function replayStep(R) { // rejoue une opération : les traits passent par le calque, comme à la main
   const s = R.list[R.si], n = s.o.length;
   if (R.oi === 0) openLayer(s.a);
-  if (R.oi < n) { paintOp(s.o[R.oi++]); if (R.oi === n) commit(); }
+  if (R.oi < n) { applyOp(s.o[R.oi++], true); if (R.oi === n) commit(); }
   else if (R.oi < n + s.d.length) dripOp(s.d[R.oi++ - n]);
   if (R.oi >= n + s.d.length) { commit(); R.si++; R.oi = 0; }
   R.done++;
