@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Monstres à customiser</title>
+<title>Marker Lab</title>
 <meta name="description" content="Prototype Axome : un petit monstre en papier plié à colorier en 3D au feutre peinture. Choisis ta pointe et ta couleur, secoue le feutre, partage ton dessin.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='10' y='2' width='12' height='28' rx='4' fill='%23e2231a' stroke='%2315130f' stroke-width='2'/%3E%3C/svg%3E">
@@ -45,43 +45,9 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
 </style>
 <canvas id="stage" aria-label="Monstre en papier en 3D sur son établi. Glisse dessus pour dessiner, à côté pour le faire tourner."></canvas>
 <div id="ring"></div>
-<div class="brand"><b>Monstres à customiser</b><span>Prototype Axome · non officiel</span></div>
+<div class="brand"><b>Marker Lab</b><span>Prototype Axome · non officiel</span></div>
 <div id="toast" role="status"></div>
 
-<style>
-#picker{position:fixed;z-index:2;left:0;top:0;bottom:0;width:min(46vw,520px);padding:0 20px 0 clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:center;gap:22px;pointer-events:none}
-#picker>*{pointer-events:auto}
-#picker h1{font:400 clamp(44px,6.2vw,84px)/.92 var(--display);margin:0;text-wrap:balance;letter-spacing:-.005em}
-#picker h1 em{font-style:normal;display:inline-block;background:var(--accent);color:var(--accent-ink);padding:.04em .16em .1em;margin:.08em 0 0 -.06em;border-radius:.14em;box-shadow:0 0 0 2px var(--ink),0 5px 0 2px var(--ink);transform:rotate(-2deg)}
-#picker p{margin:0;max-width:34ch;color:var(--mute);font-size:16px}
-.chips{display:flex;flex-direction:column;gap:10px;max-width:340px}
-.chip{display:flex;align-items:baseline;gap:12px;text-align:left;padding:11px 20px;border-radius:16px}
-.chip b{font:400 24px/1 var(--display)}
-.chip span{font-size:13.5px;color:var(--mute);font-weight:600}
-.chip[aria-checked="true"]{background:var(--ink);color:#fff}
-.chip[aria-checked="true"] span{color:#cfcabf}
-.go{align-self:flex-start;padding:15px 28px;background:var(--accent);color:var(--accent-ink);font:400 21px/1 var(--display);letter-spacing:.01em}
-@media (max-width:760px){
-  #picker{width:auto;right:0;padding:74px 20px 22px;justify-content:space-between;gap:14px}
-  #picker h1{font-size:clamp(38px,11vw,54px)}
-  #picker p{font-size:14.5px}
-  .pick-bottom{gap:12px!important}
-  .chips{flex-direction:row;max-width:none;gap:8px}
-  .chip{flex:1;min-width:0;flex-direction:column;gap:2px;padding:10px 12px;align-items:flex-start}
-  .chip b{font-size:20px}.chip span{font-size:11.5px;line-height:1.25}
-  .go{align-self:stretch;text-align:center}
-}
-</style>
-<section id="picker" aria-labelledby="pick-title">
-  <div style="display:flex;flex-direction:column;gap:14px">
-    <h1 id="pick-title">Choisis ton <em>monstre</em></h1>
-    <p>Trois gabarits en papier plié, livrés tout blancs sur leur établi. Fais-les tourner, prends celui qui t'inspire, puis sors tes feutres.</p>
-  </div>
-  <div class="pick-bottom" style="display:flex;flex-direction:column;gap:22px">
-    <div class="chips" id="chips" role="radiogroup" aria-label="Monstre"></div>
-    <button class="stick go" id="go" type="button">Customiser Kub</button>
-  </div>
-</section>
 
 <style>
 #studio{position:fixed;inset:0;z-index:2;pointer-events:none}
@@ -107,7 +73,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
 @keyframes shk{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-15px) rotate(-5deg)}75%{transform:translateY(13px) rotate(4deg)}}
 
 /* Panier : chaque feutre utilisé (pointe + couleur) s'y range */
-.cart{position:absolute;right:16px;top:66px;width:236px;max-height:calc(100% - var(--dock-h,150px) - 110px);background:var(--paper);border:2px solid var(--ink);border-radius:18px;box-shadow:0 4px 0 var(--ink);padding:12px 12px 14px;display:flex;flex-direction:column;gap:10px}
+.cart{position:absolute;right:16px;top:66px;width:236px;max-height:calc(100% - var(--dock-h,150px) - var(--patron-h,0px) - 122px);background:var(--paper);border:2px solid var(--ink);border-radius:18px;box-shadow:0 4px 0 var(--ink);padding:12px 12px 14px;display:flex;flex-direction:column;gap:10px}
 .cart h2{margin:0;font:400 18px/1 var(--display);display:flex;justify-content:space-between;align-items:center}
 .cart h2 b{font:800 12px/1 var(--body);background:var(--ink);color:#fff;border-radius:99px;padding:4px 9px}
 .cart ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0}
@@ -120,6 +86,19 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
 .cart .lv::after{content:"";display:block;height:100%;width:var(--l);background:var(--c);box-shadow:inset 0 0 0 1px rgba(21,19,15,.25)}
 .cart .empty{margin:0;font-size:13px;color:var(--mute)}
 .cart>.stick{padding:9px 12px;font-weight:800;font-size:13px}
+
+/* Patron : le monstre déplié à plat avec le dessin, à imprimer, découper et monter */
+.patron{position:absolute;right:16px;bottom:calc(var(--dock-h,150px) + 30px);width:236px;margin:0;background:var(--paper);border:2px solid var(--ink);border-radius:18px;box-shadow:0 4px 0 var(--ink);padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.patron figcaption{display:flex;justify-content:space-between;align-items:center;font:400 18px/1 var(--display)}
+.patron figcaption button{padding:6px 12px;font:800 12.5px/1 var(--body)}
+.patron canvas{display:block;width:100%;aspect-ratio:297/210;border:1.5px solid var(--ink);border-radius:8px}
+#print-sheet{display:none}
+@media print{
+  @page{size:A4 landscape;margin:0}
+  body>*{display:none!important}
+  body{height:auto;overflow:visible}
+  #print-sheet{display:block!important;width:296mm;height:209mm}
+}
 
 .dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(1180px,calc(100% - 32px));background:var(--paper);border:2px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 16px 13px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 22px;align-items:end;animation:rise .45s cubic-bezier(.2,.9,.25,1.15) both}
 @keyframes rise{from{transform:translate(-50%,120%)}to{transform:translate(-50%,0)}}
@@ -155,9 +134,10 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
   #cart-toggle{display:block}
   .cart{display:none;right:10px;left:10px;width:auto;top:150px;z-index:4;max-height:46%}
   .cart.open{display:flex}
+  .patron{display:none}
 }
 </style>
-<section id="studio" hidden aria-label="Atelier">
+<section id="studio" aria-label="Atelier">
   <div class="topbar">
     <div class="stick seg" role="group" aria-label="Geste">
       <button type="button" id="mode-draw" aria-pressed="true">Dessiner</button>
@@ -165,7 +145,6 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
     </div>
     <button type="button" class="stick pill" id="cart-toggle" aria-expanded="false" aria-controls="cart">Feutres · 0</button>
     <button type="button" class="stick pill hot" id="share-open">Partager</button>
-    <button type="button" class="stick pill" id="back">Changer de monstre</button>
   </div>
   <div class="pen">
     <div class="pen-body" id="pen" role="button" tabindex="0" aria-label="Secouer le feutre pour recharger la peinture">
@@ -179,6 +158,10 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
     <p class="empty" id="cart-empty">Chaque feutre que tu utilises, pointe et couleur, vient se ranger ici.</p>
     <button type="button" class="stick" id="cart-cta" disabled>Où les trouver</button>
   </aside>
+  <figure class="patron" id="patron">
+    <figcaption>Mon patron <button type="button" class="stick" id="patron-print">Imprimer</button></figcaption>
+    <canvas id="patron-c" role="img" aria-label="Patron du monstre à découper, avec ton dessin"></canvas>
+  </figure>
   <div class="hint" id="hint">Glisse sur le papier pour dessiner, à côté pour tourner. Secoue le feutre quand le trait se met à accrocher.</div>
   <div class="dock" id="dock">
     <div class="grp"><div class="lab">Pointe <i id="tip-name"></i></div><div class="tips" id="tips"></div></div>
@@ -218,6 +201,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
     <p id="share-msg" role="status"></p>
   </div>
 </div>
+<img id="print-sheet" alt="Patron du monstre à imprimer">
 
 <script src="vendor/three.min.js"></script>
 <script>
@@ -225,17 +209,18 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
 'use strict';
 const T = window.THREE;
 const $ = id => document.getElementById(id);
-if (!T) { $('pick-title').textContent = 'La 3D n\'a pas pu se charger. Recharge la page.'; return; }
+if (!T) { document.querySelector('.brand span').textContent = 'La 3D n\'a pas pu se charger. Recharge la page.'; return; }
 
 /* ---------- Données : feutres et couleurs ---------- */
 const MM = 1 / 50; // 1 unité 3D = 5 cm : le monstre fait environ 13 cm de haut, les pointes sont à l'échelle
-// reach : longueur de trait (en unités) avant que le feutre soit à sec
+// REACH : longueur de trait (en unités) avant que le feutre soit à sec, identique pour toutes les pointes
+const REACH = 35;
 const TIPS = [
-  { id: 'PC-1M',  label: 'extra-fine',  mm: 0.7, px: 2,   reach: 200 },
-  { id: 'PC-3M',  label: 'fine',        mm: 1.3, px: 3.5, reach: 180 },
-  { id: 'PC-5M',  label: 'moyenne',     mm: 2.5, px: 6,   reach: 150 },
-  { id: 'PC-8K',  label: 'large',       mm: 8,   px: 13,  reach: 95 },
-  { id: 'PC-17K', label: 'extra-large', mm: 15,  px: 22,  reach: 70 },
+  { id: 'PC-1M',  label: 'extra-fine',  mm: 0.7, px: 2 },
+  { id: 'PC-3M',  label: 'fine',        mm: 1.3, px: 3.5 },
+  { id: 'PC-5M',  label: 'moyenne',     mm: 2.5, px: 6 },
+  { id: 'PC-8K',  label: 'large',       mm: 8,   px: 13 },
+  { id: 'PC-17K', label: 'extra-large', mm: 15,  px: 22 },
 ];
 // Teintes approchées à l'œil, à remplacer par le nuancier officiel
 const COLORS = [
@@ -258,21 +243,11 @@ function frustum(w0, d0, w1, d1, h, ox = 0, oz = 0) {
   return [['front', [b[0], b[1], t[1], t[0]]], ['right', [b[1], b[2], t[2], t[1]]], ['back', [b[2], b[3], t[3], t[2]]],
           ['left', [b[3], b[0], t[0], t[3]]], ['top', [t[0], t[1], t[2], t[3]]], ['bottom', [b[3], b[2], b[1], b[0]]]];
 }
-function pyramid(w, d, h, ox = 0, oz = 0) {
-  const b = [v3(-w / 2, 0, d / 2), v3(w / 2, 0, d / 2), v3(w / 2, 0, -d / 2), v3(-w / 2, 0, -d / 2)], a = v3(ox, h, oz);
-  return [['front', [b[0], b[1], a]], ['right', [b[1], b[2], a]], ['back', [b[2], b[3], a]], ['left', [b[3], b[0], a]], ['bottom', [b[3], b[2], b[1], b[0]]]];
-}
 function card(poly, depth) {
   const f = poly.map(([x, y]) => v3(x, y, depth / 2)), k = poly.map(([x, y]) => v3(x, y, -depth / 2));
   const out = [['front', f], ['back', k.slice().reverse()]];
   poly.forEach((_, i) => { const j = (i + 1) % poly.length; out.push(['rim' + i, [f[i], f[j], k[j], k[i]]]); });
   return out;
-}
-function ngon(n, r0, r1, h) {
-  const ring = (r, y) => Array.from({ length: n }, (_, i) => v3(r * Math.sin((i + .5) * 2 * Math.PI / n), y, r * Math.cos((i + .5) * 2 * Math.PI / n)));
-  const b = ring(r0, 0), t = ring(r1, h), out = [];
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; out.push(['side' + i, [b[i], b[j], t[j], t[i]]]); }
-  out.push(['top', t], ['bottom', b.slice().reverse()]); return out;
 }
 function newell(pts) {
   const n = v3(0, 0, 0);
@@ -291,65 +266,24 @@ function place(faces, pos, ry) {
   const m = new T.Matrix4().compose(v3(...pos), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), v3(1, 1, 1));
   faces.forEach(f => f.pts.forEach(p => p.applyMatrix4(m))); return faces;
 }
-const B = ['bottom'];
-const MONSTERS = [
-  { id: 'kub', name: 'Kub', tag: 'Le classique à oreilles pointues',
-    build: () => [
-      ...part('footL', frustum(.36, .52, .3, .42, .16), [-.25, 0, .05], [0, 0, 0], B),
-      ...part('footR', frustum(.36, .52, .3, .42, .16), [.25, 0, .05], [0, 0, 0], B),
-      ...part('body', frustum(.82, .62, .66, .52, .74), [0, .16, 0], [0, 0, 0], ['top', 'bottom']),
-      ...part('armL', frustum(.17, .22, .15, .2, .42), [-.5, .3, 0], [0, 0, -.28]),
-      ...part('armR', frustum(.17, .22, .15, .2, .42), [.5, .3, 0], [0, 0, .28]),
-      ...part('head', frustum(1.5, 1.28, 1.78, 1.5, 1.3), [0, .9, 0]),
-      ...part('earL', card([[-.24, 0], [.24, 0], [-.05, .52]], .045), [-.52, 2.2, 0], [0, 0, .12]),
-      ...part('earR', card([[-.24, 0], [.24, 0], [.05, .52]], .045), [.52, 2.2, 0], [0, 0, -.12]),
-    ] },
-  { id: 'zigo', name: 'Zigo', tag: 'Deux cornes et une queue',
-    build: () => [
-      ...part('footL', frustum(.4, .5, .32, .4, .14), [-.3, 0, .06], [0, 0, 0], B),
-      ...part('footR', frustum(.4, .5, .32, .4, .14), [.3, 0, .06], [0, 0, 0], B),
-      ...part('body', frustum(1.0, .7, .84, .6, .62), [0, .14, 0], [0, 0, 0], ['top', 'bottom']),
-      ...part('armL', frustum(.2, .22, .16, .18, .36), [-.6, .22, .02], [0, 0, -.5]),
-      ...part('armR', frustum(.2, .22, .16, .18, .36), [.6, .22, .02], [0, 0, .5]),
-      ...part('tail', pyramid(.3, .3, .62), [0, .34, -.3], [-1.25, 0, 0], B),
-      ...part('head', frustum(1.72, 1.36, 1.22, 1.0, 1.4), [0, .76, 0]),
-      ...part('hornL', pyramid(.34, .34, .52, -.16, 0), [-.36, 2.16, 0], [0, 0, 0], B),
-      ...part('hornR', pyramid(.34, .34, .52, .16, 0), [.36, 2.16, 0], [0, 0, 0], B),
-    ] },
-  { id: 'blop', name: 'Blop', tag: 'Tête large et antenne',
-    build: () => [
-      ...part('footL', frustum(.34, .46, .28, .38, .14), [-.22, 0, .05], [0, 0, 0], B),
-      ...part('footR', frustum(.34, .46, .28, .38, .14), [.22, 0, .05], [0, 0, 0], B),
-      ...part('body', frustum(.62, .5, .86, .66, .84), [0, .14, 0], [0, 0, 0], ['top', 'bottom']),
-      ...part('armL', frustum(.14, .16, .14, .16, .56), [-.52, .3, 0], [0, 0, -.42]),
-      ...part('armR', frustum(.14, .16, .14, .16, .56), [.52, .3, 0], [0, 0, .42]),
-      ...part('head', frustum(1.84, 1.2, 2.0, 1.32, 1.04), [0, .98, 0]),
-      ...part('stem', frustum(.08, .08, .08, .08, .42), [.55, 2.02, 0], [0, 0, -.22], B),
-      ...part('ball', frustum(.26, .26, .26, .26, .26), [.64, 2.42, 0], [0, .5, -.22]),
-    ] },
-];
-// Décor en papier, à la taille du monstre : lui aussi se colorie
-const LEAF = [[0, 0], [.16, .3], [.1, .75], [0, .95], [-.1, .75], [-.16, .3]];
-const decor = () => [
-  ...place([ // banc
-    ...part('seat', frustum(1.5, .5, 1.5, .5, .07), [0, .4, 0]),
-    ...part('back', frustum(1.5, .07, 1.5, .07, .44), [0, .5, -.25], [-.16, 0, 0]),
-    ...part('legL', frustum(.08, .44, .08, .44, .4), [-.6, 0, 0], [0, 0, 0], ['top', 'bottom']),
-    ...part('legR', frustum(.08, .44, .08, .44, .4), [.6, 0, 0], [0, 0, 0], ['top', 'bottom']),
-  ], [-2.05, 0, -.95], .5),
-  ...place([ // arbuste : un tronc et une boule à facettes
-    ...part('trunk', frustum(.17, .17, .13, .13, .38), [0, 0, 0], [0, 0, 0], ['top', 'bottom']),
-    ...part('crownLow', ngon(6, .26, .6, .4), [0, .36, 0], [0, 0, 0], ['top']),
-    ...part('crownTop', ngon(6, .6, .22, .52), [0, .76, 0], [0, 0, 0], B),
-  ], [1.95, 0, -.9], .3),
-  ...place([ // plante en pot
-    ...part('pot', frustum(.36, .36, .54, .54, .44), [0, 0, 0], [0, 0, 0], B),
-    ...part('leafA', card(LEAF, .03), [0, .42, .05], [.5, 0, 0, 'YXZ']),
-    ...part('leafB', card(LEAF, .03), [.04, .42, -.03], [.55, 2.1, 0, 'YXZ']),
-    ...part('leafC', card(LEAF, .03), [-.04, .42, -.03], [.5, 4.2, 0, 'YXZ']),
-    ...part('leafD', card(LEAF, .03), [0, .42, 0], [.06, 1, 0, 'YXZ']),
-  ], [-1.9, 0, .65], .4),
-];
+const B = ['bottom'], SIZE = 1.25; // échelle du monstre (le patron se recale tout seul sur l'A4)
+// Oreille de lapin : longue, arrondie au bout, plantée bien droite sur la tête
+const EAR = [[-.15, 0], [.15, 0], [.19, .45], [.17, .85], [.1, 1.08], [0, 1.15], [-.1, 1.08], [-.17, .85], [-.19, .45]];
+const MONSTER = { id: 'kub',
+  build: () => [
+    ...part('footL', frustum(.36, .52, .3, .42, .16), [-.25, 0, .05], [0, 0, 0], B),
+    ...part('footR', frustum(.36, .52, .3, .42, .16), [.25, 0, .05], [0, 0, 0], B),
+    ...part('body', frustum(.82, .62, .66, .52, .74), [0, .16, 0], [0, 0, 0], ['top', 'bottom']),
+    ...part('armL', frustum(.17, .22, .15, .2, .42), [-.5, .3, 0], [0, 0, -.28]),
+    ...part('armR', frustum(.17, .22, .15, .2, .42), [.5, .3, 0], [0, 0, .28]),
+    ...part('head', frustum(1.5, 1.28, 1.78, 1.5, 1.3), [0, .9, 0]),
+    ...part('earL', card(EAR, .07), [-.44, 2.2, 0], [0, 0, 0], ['rim0']),
+    ...part('earR', card(EAR, .07), [.44, 2.2, 0], [0, 0, 0], ['rim0']),
+  ] };
+// Feuille A4 posée au sol à côté du monstre : avec lui, c'est la seule surface où l'on dessine
+const A4 = [1.7, 1.7 * Math.SQRT2];
+const decor = () => place(part('a4', card([[0, 0], [A4[0], 0], [A4[0], A4[1]], [0, A4[1]]], .01), [-A4[0] / 2, .006, A4[1] / 2], [-Math.PI / 2, 0, 0],
+  ['back', 'rim0', 'rim1', 'rim2', 'rim3']), [1.75, 0, -.15], -.4);
 
 /* ---------- Atlas : chaque face a sa zone, même densité partout, donc un trait garde sa largeur ---------- */
 const coarse = matchMedia('(pointer:coarse)').matches && Math.max(screen.width, screen.height) < 1000;
@@ -399,15 +333,89 @@ function fanGeo(faces, uvOf) {
   if (uvOf) geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   return { geo, tri };
 }
-const built = {};
 function buildMonster(def) {
-  if (built[def.id]) return built[def.id];
-  const faces = [...def.build(), ...decor()]; faces.forEach(finalize);
+  const faces = [...def.build().map(f => (f.pts.forEach(p => p.multiplyScalar(SIZE)), f)), ...decor()]; faces.forEach(finalize);
   const D = pack(faces), edge = [];
   faces.forEach(f => { f.clip = clipPath(f, D); f.pts.forEach((p, i) => { const q = f.pts[(i + 1) % f.pts.length]; edge.push(p.x, p.y, p.z, q.x, q.y, q.z); }); });
   const { geo, tri } = fanGeo(faces, f => f.poly.map(([x, y]) => [(f.ax + x * D) / S, 1 - (f.ay + y * D) / S]));
   const egeo = new T.BufferGeometry(); egeo.setAttribute('position', new T.Float32BufferAttribute(edge, 3));
-  return built[def.id] = { def, faces, D, geo, egeo, triFace: tri };
+  return { def, faces, D, geo, egeo, triFace: tri };
+}
+
+/* ---------- Patron : chaque pièce dépliée d'un tenant, pointillés à plier, languettes à coller, sur un A4 paysage ---------- */
+const PAGE = [297, 210], MARGIN = 10, HEAD = 18, GAP_MM = 5, TAB = 0.09; // mm, sauf TAB en unités
+const vkey = p => p.x.toFixed(4) + ',' + p.y.toFixed(4) + ',' + p.z.toFixed(4);
+function unfold(faces) {
+  const edges = new Map(); // arête 3D → faces de la pièce qui la partagent
+  faces.forEach(f => f.pts.forEach((p, i) => { const k = [vkey(p), vkey(f.pts[(i + 1) % f.pts.length])].sort().join('|');
+    if (!edges.has(k)) edges.set(k, []); edges.get(k).push({ f, i }); }));
+  const links = [...edges.values()].filter(l => l.length === 2), len = ({ f, i }) => f.pts[i].distanceTo(f.pts[(i + 1) % f.pts.length]);
+  const root = faces.find(f => f.fn === 'front') || faces[0], tr = new Map([[root, [1, 0, 0, 0]]]), fold = new Set(); // [cos, sin, tx, ty]
+  const at = (f, [x, y]) => { const [c, s, tx, ty] = tr.get(f); return [c * x - s * y + tx, s * x + c * y + ty]; };
+  for (;;) { // on déplie par l'arête libre la plus longue : la pièce reste compacte
+    let best = null;
+    for (const l of links) { const [a, b] = tr.has(l[0].f) ? l : [l[1], l[0]]; if (tr.has(a.f) && !tr.has(b.f) && (!best || len(a) > len(best[0]))) best = [a, b, l]; }
+    if (!best) break;
+    const [a, b, l] = best, na = a.f.pts.length, nb = b.f.pts.length; fold.add(l);
+    const A0 = at(a.f, a.f.poly[a.i]), A1 = at(a.f, a.f.poly[(a.i + 1) % na]);
+    const same = vkey(b.f.pts[b.i]) === vkey(a.f.pts[a.i]), B0 = b.f.poly[same ? b.i : (b.i + 1) % nb], B1 = b.f.poly[same ? (b.i + 1) % nb : b.i];
+    const g = Math.atan2(A1[1] - A0[1], A1[0] - A0[0]) - Math.atan2(B1[1] - B0[1], B1[0] - B0[0]), c = Math.cos(g), s = Math.sin(g);
+    tr.set(b.f, [c, s, A0[0] - (c * B0[0] - s * B0[1]), A0[1] - (s * B0[0] + c * B0[1])]);
+  }
+  const cuts = [], folds = [], tabs = [];
+  faces.forEach(f => { const P = f.poly.map(p => at(f, p)), cx = P.reduce((s, p) => s + p[0], 0) / P.length, cy = P.reduce((s, p) => s + p[1], 0) / P.length;
+    P.forEach((p, i) => {
+      const q = P[(i + 1) % P.length], l = edges.get([vkey(f.pts[i]), vkey(f.pts[(i + 1) % P.length])].sort().join('|'));
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]), other = l.length === 2 && (l[0].f === f ? l[1].f : l[0].f);
+      if (fold.has(l)) { if (l[0].f === f) folds.push([p, q]); return; }
+      if (!other || L < 0.12 || other.i < f.i) { cuts.push([p, q]); return; } // bord libre, arête trop courte, ou languette portée par la voisine
+      const dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, s = Math.sign(-dy * ((p[0] + q[0]) / 2 - cx) + dx * ((p[1] + q[1]) / 2 - cy)) || 1;
+      const nx = -dy * s, ny = dx * s, h = Math.min(TAB, L * 0.4), e = Math.min(h, L * 0.3);
+      folds.push([p, q]); tabs.push([p, [p[0] + nx * h + dx * e, p[1] + ny * h + dy * e], [q[0] + nx * h - dx * e, q[1] + ny * h - dy * e], q]);
+    });
+  });
+  const all = [...cuts, ...tabs].flat(), mx = Math.min(...all.map(p => p[0])), my = Math.min(...all.map(p => p[1]));
+  new Set([...cuts, ...folds, ...tabs].flat()).forEach(p => { p[0] -= mx; p[1] -= my; }); // un sommet sert à plusieurs segments
+  tr.forEach(t => { t[2] -= mx; t[3] -= my; }); // tout ramené en (0, 0)
+  return { tr, cuts, folds, tabs, w: Math.max(...all.map(p => p[0])), h: Math.max(...all.map(p => p[1])) };
+}
+function buildPatron(faces) {
+  const parts = new Map(); // pièces du monstre seulement, sans la feuille du décor
+  faces.forEach(f => { const p = f.name.split('.')[0]; if (p !== 'a4') { if (!parts.has(p)) parts.set(p, []); parts.get(p).push(f); } });
+  const nets = [...parts.values()].map(unfold), W = PAGE[0] - 2 * MARGIN, H = PAGE[1] - MARGIN - HEAD;
+  for (let k = 60; ; k *= 0.98) { // k = mm par unité, le plus grand qui tient sur la page
+    let x = 0, y = 0, row = 0, ok = true;
+    for (const n of [...nets].sort((a, b) => b.h - a.h)) {
+      const w = n.w * k, h = n.h * k;
+      if (x && x + w > W) { x = 0; y += row + GAP_MM; row = 0; }
+      if (w > W || y + h > H) { ok = false; break; }
+      n.x = MARGIN + x; n.y = HEAD + y; x += w + GAP_MM; row = Math.max(row, h);
+    }
+    if (ok) return { nets, k };
+  }
+}
+function drawPatron(c, pxmm) {
+  const w = Math.round(PAGE[0] * pxmm), h = Math.round(PAGE[1] * pxmm), { nets, k } = cur.patron, K = k * pxmm, D = cur.D;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#15130f'; g.textBaseline = 'alphabetic';
+  g.font = `${7 * pxmm}px 'Bagel Fat One', sans-serif`; g.fillText('Marker Lab', MARGIN * pxmm, 13 * pxmm);
+  g.font = `600 ${3.2 * pxmm}px Figtree, sans-serif`; g.textAlign = 'right';
+  g.fillText('Découpe les traits pleins, plie les pointillés, colle les languettes grises.', (PAGE[0] - MARGIN) * pxmm, 12.5 * pxmm); g.textAlign = 'left';
+  const lw = Math.max(1, 0.25 * pxmm);
+  for (const n of nets) {
+    const ox = n.x * pxmm, oy = n.y * pxmm, P = ([x, y]) => [ox + x * K, oy + y * K];
+    const path = (list, close) => { g.beginPath(); list.forEach(pts => { pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...P(p))); if (close) g.closePath(); }); };
+    path(n.tabs, true); g.fillStyle = '#e6e3dc'; g.fill();
+    for (const [f, [cs, sn, tx, ty]] of n.tr) { // le dessin de chaque face, repris tel quel de l'atlas
+      g.save(); g.setTransform(K * cs, K * sn, -K * sn, K * cs, ox + K * tx, oy + K * ty);
+      g.beginPath(); f.poly.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.clip();
+      g.transform(1 / D, 0, 0, 1 / D, -f.ax / D, -f.ay / D); const [x, y, rw, rh] = rectOf(f); g.drawImage(atlas, x, y, rw, rh, x, y, rw, rh); g.restore();
+    }
+    g.strokeStyle = '#15130f'; g.lineWidth = lw; g.lineJoin = 'round';
+    path(n.tabs, false); g.stroke(); path(n.cuts, false); g.stroke();
+    g.setLineDash([1.6 * pxmm, 1.1 * pxmm]); g.strokeStyle = 'rgba(21,19,15,.55)'; path(n.folds, false); g.stroke(); g.setLineDash([]);
+  }
 }
 
 /* ---------- Scène ---------- */
@@ -417,16 +425,26 @@ const DPR = Math.min(devicePixelRatio || 1, 2);
 renderer.setPixelRatio(DPR);
 renderer.setClearColor(0xffffff, 1);
 renderer.outputEncoding = T.sRGBEncoding;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; // seul PCF applique shadow.radius en r128
 const scene = new T.Scene();
 const FOV = 26, camera = new T.PerspectiveCamera(FOV, 1, 0.1, 80);
 scene.add(new T.HemisphereLight(0xffffff, 0xe4e1da, 0.78));
-const sun = new T.DirectionalLight(0xffffff, 0.36); sun.position.set(3.2, 6.5, 4.2); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5;
+const sun = new T.DirectionalLight(0xffffff, 0.36); sun.position.set(1.6, 9, 2.4); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4;
 Object.assign(sun.shadow.camera, { left: -5.5, right: 5.5, top: 5.5, bottom: -4.5, near: 1, far: 20 });
 scene.add(sun);
 const ground = new T.Mesh(new T.PlaneGeometry(40, 40), new T.ShadowMaterial({ opacity: 0.16 }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.002; ground.receiveShadow = true; scene.add(ground);
+// Ombre de contact : un halo diffus posé au sol sous un objet, pour qu'il pèse dessus
+const haloMat = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(0,0,0,.22)'); r.addColorStop(.5, 'rgba(0,0,0,.1)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false });
+})();
+function halo(w, d, parent = scene, x = 0, z = 0) {
+  const m = new T.Mesh(new T.PlaneGeometry(w, d), haloMat); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.001, z); parent.add(m); return m;
+}
+halo(2.4 * SIZE, 2 * SIZE);
 const tex = new T.CanvasTexture(atlas); tex.encoding = T.sRGBEncoding; tex.generateMipmaps = false; tex.minFilter = T.LinearFilter;
 tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
 const OFFSET = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
@@ -435,43 +453,101 @@ const edgeMat = new T.LineBasicMaterial({ color: 0x000000, transparent: true, op
 const mesh = new T.Mesh(new T.BufferGeometry(), paperMat); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
 const edges = new T.LineSegments(new T.BufferGeometry(), edgeMat); scene.add(edges);
 
-/* ---------- Accessoires de l'établi, à taille réelle : ciseaux, scotch, bouchon, chutes de papier ---------- */
+/* ---------- Accessoires de l'établi : du décor qui bloque le trait, on ne dessine pas dessus ---------- */
 const lin = hex => new T.Color(hex).convertSRGBToLinear();
 const propMeshes = [];
-function prop(geo, hex, parent, pos, rot) {
+function prop(geo, hex, parent, pos, rot, smooth) { // smooth : garde les normales de la géométrie, sans facettes
   if (geo.index) geo = geo.toNonIndexed();
-  geo.computeVertexNormals();
+  if (!smooth) geo.computeVertexNormals();
   const m = new T.Mesh(geo, new T.MeshLambertMaterial(Object.assign({ color: lin(hex), side: T.DoubleSide }, OFFSET)));
   m.castShadow = m.receiveShadow = true;
   if (pos) m.position.set(...pos); if (rot) m.rotation.set(...rot);
   m.add(new T.LineSegments(new T.EdgesGeometry(geo, 24), edgeMat));
   (parent || scene).add(m); propMeshes.push(m); return m;
 }
-const flat = (poly, th) => fanGeo(part('p', card(poly, th), [0, 0, 0], [-Math.PI / 2, 0, 0])).geo; // carte couchée au sol
-{
-  const sc = new T.Group(); sc.position.set(-.55, 0, 1.95); sc.rotation.y = 0.2; sc.scale.setScalar(.56); scene.add(sc);
-  const blade = [[-.9, 0], [-.2, -.08], [1.6, -.01], [1.6, .02], [-.2, .1], [-.9, .12]];
-  [1, -1].forEach(s => {
-    const b = prop(flat(blade.map(([x, y]) => [x, y * s]), .03), '#c5c9cf', sc, [0, s > 0 ? .02 : .05, 0], [0, s * .34, 0]);
-    prop(new T.TorusGeometry(.22, .06, 5, 14), '#f47b20', b, [-1.13, .02, -s * .07], [Math.PI / 2, 0, 0]);
-  });
-  const P2 = (x, y) => new T.Vector2(x, y);
-  const roll = new T.Group(); roll.position.set(1.85, 0, 1.0); roll.scale.setScalar(.72); scene.add(roll);
-  prop(new T.LatheGeometry([P2(.42, 0), P2(.64, 0), P2(.64, .34), P2(.42, .34), P2(.42, 0)], 20), '#efe3b8', roll);
-  prop(new T.LatheGeometry([P2(.37, 0), P2(.42, 0), P2(.42, .34), P2(.37, .34), P2(.37, 0)], 20), '#b58d5c', roll);
-  [[[[0, 0], [.34, .05], [.1, .3]], '#ffd500', [1.3, .006, 2.0], .4], [[[0, 0], [.3, 0], [.36, .2], [.05, .24]], '#4fb4e6', [-1.9, .006, 1.75], -.3],
-   [[[0, 0], [.22, .03], [.14, .26]], '#f08ab5', [-2.9, .006, -.1], 1.1], [[[0, 0], [.4, .02], [.3, .18]], '#8cc63f', [2.8, .006, .1], 2]]
-    .forEach(([poly, hex, pos, ry]) => prop(flat(poly, .008), hex, null, pos, [0, ry, 0]));
+const group = (pos, ry = 0, sc = 1, parent = scene) => { const g = new T.Group(); g.position.set(...pos); g.rotation.y = ry; g.scale.setScalar(sc); parent.add(g); return g; };
+const box = (w, h, d, hex, parent, pos, rot) => prop(new T.BoxGeometry(w, h, d), hex, parent, pos, rot);
+const lathe = (pts, n, hex, parent, pos, rot) => prop(new T.LatheGeometry(pts.map(([x, y]) => new T.Vector2(x, y)), n), hex, parent, pos, rot);
+const shape = pts => new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y)));
+const extrude = (sh, depth) => new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 20 });
+const ring = (cx, cy, rx, ry, th) => { const r = new T.Shape().absellipse(cx, cy, rx, ry, 0, 2 * Math.PI);
+  r.holes.push(new T.Path().absellipse(cx, cy, rx - th, ry - th, 0, 2 * Math.PI, true)); return r; };
+let radio; // cliquer dessus lance la musique (easter egg)
+{ // radiocassette : corps vert aux coins arrondis, deux haut-parleurs, cassette, poignée en arceau et antenne
+  const g = radio = group([-4.1, 0, -1.9], .55, .9), G = '#7cc242', D = '#2b2d31'; halo(2.8, 1.2, g);
+  const W = 1, H = 1.1, R = .2, body = new T.Shape(); // demi-largeur, hauteur, rayon des coins
+  body.moveTo(-W + R, 0); body.lineTo(W - R, 0); body.absarc(W - R, R, R, -Math.PI / 2, 0);
+  body.lineTo(W, H - R); body.absarc(W - R, H - R, R, 0, Math.PI / 2);
+  body.lineTo(-W + R, H); body.absarc(-W + R, H - R, R, Math.PI / 2, Math.PI);
+  body.lineTo(-W, R); body.absarc(-W + R, R, R, Math.PI, Math.PI * 1.5);
+  prop(extrude(body, .5), G, g, [0, 0, -.25]);
+  [-1, 1].forEach(k => prop(new T.CylinderGeometry(.34, .34, .04, 28), D, g, [k * .58, .5, .26], [Math.PI / 2, 0, 0])); // haut-parleurs
+  const arc = new T.CatmullRomCurve3([[-.72, 1.05], [-.7, 1.3], [-.5, 1.4], [.5, 1.4], [.7, 1.3], [.72, 1.05]].map(([x, y]) => new T.Vector3(x, y, -.08)));
+  prop(new T.TubeGeometry(arc, 40, .04, 16), D, g); // poignée
+  box(.46, .36, .04, '#9ad65e', g, [0, .56, .26]); // porte cassette
+  box(.28, .1, .02, D, g, [0, .6, .285]); // fenêtre de la cassette
+  box(.56, .1, .02, '#4a4d52', g, [.42, .93, .26]); // cadran
+  [-.14, 0, .14].forEach(x => box(.12, .1, .06, D, g, [x, .2, .26])); // touches
+  const ant = new T.CylinderGeometry(.015, .015, 1.5, 6); ant.translate(0, .75, 0);
+  prop(ant, '#3a3d42', g, [.72, 1.08, -.16], [0, 0, -.18]); // antenne
 }
-const capGroup = new T.Group(); capGroup.position.set(.85, 0, 1.6); scene.add(capGroup); // le bouchon prend la couleur du feutre en main
-const capA = prop(new T.CylinderGeometry(.115, .135, .4, 10), '#e2231a', capGroup, [0, .2, 0]);
-const capB = prop(new T.CylinderGeometry(.085, .115, .07, 10), '#e2231a', capGroup, [0, .435, 0]);
+{ // ciseaux ouverts, couchés à plat
+  const g = group([-.2, 0, 2.15], .2, .56), s = group([0, 0, 0], 0, 1, g); s.rotation.x = -Math.PI / 2; halo(3.4, 1.1, g, .3);
+  const blade = [[-.66, -.1], [-.05, -.09], [.9, -.06], [1.62, .03], [1, .08], [0, .09], [-.6, .04]];
+  [1, -1].forEach((k, i) => {
+    const b = group([0, 0, i * .032], 0, 1, s); b.rotation.z = k * .14;
+    prop(extrude(shape(blade.map(([x, y]) => [x, y * k])), .03), '#c5c9cf', b);
+    prop(extrude(ring(-.92, -k * .14, i ? .34 : .28, .2, .07), .08), '#f47b20', b);
+  });
+  prop(new T.CylinderGeometry(.05, .05, .11, 12), '#7c8087', s, [0, 0, .04], [Math.PI / 2, 0, 0]);
+}
+{ // dévidoir de scotch de bureau : corps lesté en colimaçon, rouleau dans le berceau, lame à l'avant
+  const g = group([-1.95, 0, 1.6], 1.1, .9), body = new T.Shape(); halo(1.7, .9, g, .6);
+  body.moveTo(0, 0); body.lineTo(1.2, 0); body.lineTo(1.2, .12); body.lineTo(.74, .3);
+  body.absarc(.42, .42, .33, -.35, Math.PI + .35, true); body.quadraticCurveTo(-.04, .3, 0, 0);
+  prop(extrude(body, .44), '#2f3137', g, [0, 0, -.22]);
+  lathe([[.18, -.15], [.3, -.15], [.3, .15], [.18, .15], [.18, -.15]], 28, '#efe3b8', g, [.42, .42, 0], [Math.PI / 2, 0, 0]);
+  lathe([[.15, -.15], [.18, -.15], [.18, .15], [.15, .15], [.15, -.15]], 28, '#b58d5c', g, [.42, .42, 0], [Math.PI / 2, 0, 0]);
+  box(.77, .006, .3, '#efe3b8', g, [.91, .39, 0], [0, 0, -.715]); // bande tendue du rouleau à la lame
+  box(.04, .08, .4, '#9aa0a6', g, [1.2, .15, 0], [0, 0, -.3]);
+}
+{ // vieille manette de console : coque grise claire, croix, deux boutons rouges
+  const g = group([-4.2, 0, 1.1], .6, .9), N = '#151515'; halo(2.2, 1.3, g);
+  box(1.6, .16, .72, '#cfcfcf', g, [0, .08, 0]);
+  box(1.48, .02, .6, '#a9abae', g, [0, .17, 0]);
+  box(.36, .05, .11, N, g, [-.5, .19, .02]); box(.11, .05, .36, N, g, [-.5, .19, .02]); // croix
+  [-.1, .1].forEach(x => box(.14, .03, .05, N, g, [x, .19, .08])); // select, start
+  [.38, .6].forEach(x => prop(new T.CylinderGeometry(.085, .085, .05, 20), '#d8262e', g, [x, .19, .06])); // boutons
+}
+{ // canard en plastique orange, lisse et sans détail
+  const g = group([2.6, 0, -2], -.6, .5), O = '#ff8a1f'; halo(1, .8, g);
+  const ball = (r, sx, sy, sz, hex, pos) => { const geo = new T.SphereGeometry(r, 24, 16); geo.scale(sx, sy, sz); return prop(geo, hex, g, pos, null, true); };
+  ball(.5, 1.3, .85, 1, O, [0, .42, 0]); // corps
+  ball(.32, 1, 1, 1, O, [.4, .98, 0]); // tête
+  ball(.16, 1.4, .5, 1, '#e8540f', [.72, .92, 0]); // bec
+  [-1, 1].forEach(k => ball(.045, 1, 1, 1, '#151515', [.6, 1.06, k * .18])); // yeux
+}
+// Bouchon façon PC-5M couché sur la table, clip noir « uni » en l'air : le corps prend la couleur du feutre en main
+const capGroup = new T.Group(); capGroup.position.set(.95, .14, 1.75); capGroup.rotation.set(0, -.5, Math.PI / 2); scene.add(capGroup);
+halo(.8, .45, group([.95, 0, 1.75], -.5), -.24);
+const capA = prop(new T.LatheGeometry([[0, .06], [.1, .06], [.1, 0], [.13, 0], [.13, .4],
+  [.118, .45], [.09, .478], [0, .485]].map(([x, y]) => new T.Vector2(x, y)), 16), '#e2231a', capGroup);
+const capB = prop(new T.BoxGeometry(.035, .3, .055), '#141414', capGroup, [.145, .3, 0]);
+{ // « uni » sur la face visible du clip (+x local), écrit dans la longueur
+  const c = document.createElement('canvas'); c.width = 48; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#141414'; g.fillRect(0, 0, 48, 256); g.translate(24, 128); g.rotate(-Math.PI / 2);
+  g.fillStyle = '#bdbdbd'; g.font = 'bold 40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('uni', 0, 0);
+  const map = new T.CanvasTexture(c); map.encoding = T.sRGBEncoding;
+  capB.material = [new T.MeshLambertMaterial(Object.assign({ map }, OFFSET)), ...Array(5).fill(capB.material)];
+}
 
 /* ---------- État ---------- */
-const state = { m: 0, tip: 2, color: 3, step: 'picker', mode: 'draw', strokes: {}, flow: {} };
-let cur = null, dirty = true, texDirty = true, replaying = null, lastTouch = -1e9, flowDirty = true;
+// Couleur de départ au hasard, hors teintes neutres (peu lisibles sur le papier blanc)
+const NEUTRAL = ['Noir', 'Blanc', 'Gris', 'Beige', 'Argent'], START = COLORS.map((c, i) => i).filter(i => !NEUTRAL.includes(COLORS[i].name));
+const state = { tip: 2, color: START[Math.random() * START.length | 0], mode: 'draw', strokes: [], flow: {} };
+let cur = null, dirty = true, texDirty = true, replaying = null, flowDirty = true;
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const strokes = () => (state.strokes[MONSTERS[state.m].id] = state.strokes[MONSTERS[state.m].id] || []);
+const strokes = () => state.strokes;
 const mk = (t = state.tip, c = state.color) => t + '-' + c;
 const getFlow = (k = mk()) => state.flow[k] === undefined ? 0.8 : state.flow[k];
 const setFlow = v => { state.flow[mk()] = clamp(v, -FADE, 1.2); flowDirty = true; };
@@ -567,15 +643,18 @@ function segment(a, b) { // un trait entre deux points 3D : on le reporte sur ch
   }
   if (wet.length > 3000) wet.splice(0, 1500);
   if (st.contam) st.contam.amt *= Math.exp(-len / 0.16);
-  setFlow(flow - (len / tip.reach + (len ? 0 : 0.002)) * (flow > 1 ? 7 : 1));
+  setFlow(flow - (len / REACH + (len ? 0 : 0.002)) * (flow > 1 ? 7 : 1));
   dirty = true;
 }
 const ray = new T.Raycaster(), ndc = new T.Vector2();
-function hitAt(x, y) {
+function pick(x, y) {
   const b = canvas.getBoundingClientRect();
   ndc.set((x - b.left) / b.width * 2 - 1, -(y - b.top) / b.height * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const h = ray.intersectObjects([mesh, ...propMeshes], false)[0];
+  return ray.intersectObjects([mesh, ...propMeshes], false)[0];
+}
+function hitAt(x, y) {
+  const h = pick(x, y);
   return h && h.object === mesh ? { p: h.point, fi: cur.triFace[h.faceIndex], dist: h.distance } : null;
 }
 function beginStroke(h) {
@@ -657,30 +736,25 @@ function shakeBurst() {
   pen.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); shakeBurst(); } });
   $('shake').onclick = shakeBurst;
   let lastM = 0, lastShake = 0; // sur un vrai téléphone : secouer l'appareil
-  addEventListener('devicemotion', e => { const a = e.accelerationIncludingGravity; if (!a || state.step !== 'studio') return; const m = Math.hypot(a.x || 0, a.y || 0, a.z || 0), now = performance.now();
+  addEventListener('devicemotion', e => { const a = e.accelerationIncludingGravity; if (!a) return; const m = Math.hypot(a.x || 0, a.y || 0, a.z || 0), now = performance.now();
     if (Math.abs(m - lastM) > 9 && now - lastShake > 110) { shakeTick(); lastShake = now; } lastM = m; });
 }
 
 /* ---------- Caméra : orbite maison, cadrage qui évite l'interface ---------- */
-const orbit = { theta: 0.55, phi: 1.3, zoom: 1, tt: null };
+const orbit = { theta: 0.5, phi: 1.3, zoom: 1 }; // le monstre se présente de trois quarts face
 const view = { ox: 0, oy: 0, r: 8, tox: 0, toy: 0, tr: 8, first: true };
-const TARGET = v3(0, 1.12, 0), K = 2 * Math.tan(FOV * Math.PI / 360);
+const TARGET = v3(0, 1.15 * SIZE, 0), K = 2 * Math.tan(FOV * Math.PI / 360);
 function layout() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
-  let l = 0, t = 56, r = w, b = h;
-  if (state.step === 'picker') {
-    const pk = $('picker').getBoundingClientRect();
-    if (w > 760) l = Math.min(pk.right, w * 0.5);
-    else { t = $('picker').firstElementChild.getBoundingClientRect().bottom; b = $('picker').lastElementChild.getBoundingClientRect().top; }
-  } else {
-    const d = $('dock').offsetHeight; b = h - d - 26; t = w > 900 ? 60 : 150;
-    if (w > 900) { l = 110; r = w - 262; }
-    $('studio').style.setProperty('--dock-h', d + 'px');
-  }
+  const d = $('dock').offsetHeight;
+  let l = 0, t = w > 900 ? 60 : 150, r = w, b = h - d - 26;
+  if (w > 900) { l = 110; r = w - 262; }
+  $('studio').style.setProperty('--dock-h', d + 'px');
+  $('studio').style.setProperty('--patron-h', $('patron').offsetHeight + 'px');
   const aw = Math.max(120, r - l), ah = Math.max(120, b - t);
   view.tox = -((l + r) / 2 - w / 2); view.toy = -((t + b) / 2 - h / 2);
-  view.tr = Math.max(3.9 * h / (K * ah), (aw > ah * 1.15 ? 5.8 : 3.1) * h / (K * aw)); // large : on voit l'établi ; étroit : on serre sur le monstre
+  view.tr = (1 + SIZE) / 2 * Math.max(4.6 * h / (K * ah), (aw > ah * 1.15 ? 5.8 : 3.1) * h / (K * aw)); // large : on voit l'établi ; étroit : on serre sur le monstre
   if (view.first) { view.ox = view.tox; view.oy = view.toy; view.r = view.tr; view.first = false; }
   dirty = true;
 }
@@ -696,23 +770,23 @@ function turn(dx, dy) { orbit.theta -= dx * 0.008; orbit.phi = clamp(orbit.phi -
 function zoomBy(k) { orbit.zoom = clamp(orbit.zoom * k, 0.4, 1.5); dirty = true; }
 function snapshot(size = 1080) { // image carrée de la scène, pour le partage
   renderer.setPixelRatio(1); renderer.setSize(size, size, false);
-  camera.aspect = 1; camera.clearViewOffset(); placeCamera(5.4 / K); camera.updateProjectionMatrix();
+  camera.aspect = 1; camera.clearViewOffset(); placeCamera(5.4 * SIZE / K); camera.updateProjectionMatrix();
   renderer.render(scene, camera);
   const url = canvas.toDataURL('image/png');
   renderer.setPixelRatio(DPR); layout(); return url;
 }
 
 /* ---------- Gestes ---------- */
-const ptrs = new Map(); let gest = null; const JUMP = 0.16;
+const ptrs = new Map(); let gest = null, music = null; const JUMP = 0.16;
 canvas.addEventListener('pointerdown', e => {
   if (replaying) { stopReplay(); return; }
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); lastTouch = performance.now();
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2) { endStroke(); const [a, b] = [...ptrs.values()]; gest = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; return; }
   if (ptrs.size > 2) return;
-  const h = state.step === 'studio' && state.mode === 'draw' ? hitAt(e.clientX, e.clientY) : null;
+  const h = state.mode === 'draw' ? hitAt(e.clientX, e.clientY) : null;
   if (h) { gest = { type: 'draw', last: h, x: e.clientX, y: e.clientY, t: e.timeStamp }; beginStroke(h); scratchStart(); }
-  else { gest = { type: 'orbit', x: e.clientX, y: e.clientY }; canvas.classList.add('is-grabbing'); }
+  else { gest = { type: 'orbit', x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; canvas.classList.add('is-grabbing'); }
 });
 function drawTo(x, y) {
   const dx = x - gest.x, dy = y - gest.y, n = clamp(Math.ceil(Math.hypot(dx, dy) / 4), 1, 90);
@@ -727,7 +801,6 @@ function drawTo(x, y) {
 canvas.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId);
   if (!p) { hover(e); return; }
-  lastTouch = performance.now();
   if (gest && gest.type === 'pinch' && ptrs.size === 2) {
     p.x = e.clientX; p.y = e.clientY; const [a, b] = [...ptrs.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
@@ -745,15 +818,19 @@ canvas.addEventListener('pointermove', e => {
 function release(e) {
   if (!ptrs.delete(e.pointerId)) return;
   if (gest && gest.type === 'draw') endStroke();
+  if (gest && gest.type === 'orbit' && Math.hypot(e.clientX - gest.x0, e.clientY - gest.y0) < 6) { // simple clic, pas une rotation
+    const h = pick(e.clientX, e.clientY);
+    if (h && radio.getObjectById(h.object.id)) { music = music || new Audio('nas.mp3'); music.paused ? music.play() : music.pause(); }
+  }
   if (ptrs.size === 0 || (gest && gest.type !== 'pinch')) gest = null;
   canvas.classList.remove('is-grabbing');
 }
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('pointerleave', () => { $('ring').style.opacity = 0; });
-canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); lastTouch = performance.now(); }, { passive: false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
 function hover(e) { // anneau à la taille réelle de la pointe, à la souris
   const ring = $('ring');
-  if (e.pointerType !== 'mouse' || state.step !== 'studio' || state.mode !== 'draw' || replaying) { ring.style.opacity = 0; canvas.classList.remove('is-draw'); return; }
+  if (e.pointerType !== 'mouse' || state.mode !== 'draw' || replaying) { ring.style.opacity = 0; canvas.classList.remove('is-draw'); return; }
   const h = hitAt(e.clientX, e.clientY);
   canvas.classList.toggle('is-draw', !!h);
   if (!h) { ring.style.opacity = 0; return; }
@@ -765,12 +842,6 @@ function hover(e) { // anneau à la taille réelle de la pointe, à la souris
 const fr = n => String(n).replace('.', ',');
 let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
-function setMonster(i) {
-  state.m = (i + MONSTERS.length) % MONSTERS.length; cur = buildMonster(MONSTERS[state.m]);
-  mesh.geometry = cur.geo; edges.geometry = cur.egeo; drips.length = 0; wet.length = 0; resetAtlas();
-  [...$('chips').children].forEach((c, k) => { c.setAttribute('aria-checked', k === state.m); c.tabIndex = k === state.m ? 0 : -1; });
-  $('go').textContent = 'Customiser ' + MONSTERS[state.m].name; syncAll();
-}
 function setTip(i) { state.tip = i; [...$('tips').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
   $('tip-name').textContent = `${TIPS[i].id} · ${TIPS[i].label} · ${fr(TIPS[i].mm)} mm`; $('pen-id').textContent = TIPS[i].id; flowDirty = true; renderCart(); }
 function setColor(i) {
@@ -779,18 +850,10 @@ function setColor(i) {
   const lum = (0.299 * (rgb >> 16) + 0.587 * (rgb >> 8 & 255) + 0.114 * (rgb & 255)) / 255;
   document.documentElement.style.setProperty('--accent', hex);
   document.documentElement.style.setProperty('--accent-ink', lum > 0.62 ? '#15130f' : '#ffffff');
-  capA.material.color.copy(lin(hex)); capB.material.color.copy(lin(hex)); flowDirty = true; dirty = true; renderCart();
+  capA.material.color.copy(lin(hex)); flowDirty = true; dirty = true; renderCart();
 }
 function setMode(m) { state.mode = m; $('mode-draw').setAttribute('aria-pressed', m === 'draw'); $('mode-turn').setAttribute('aria-pressed', m === 'turn'); canvas.classList.remove('is-draw'); $('ring').style.opacity = 0; }
-function setStep(s) {
-  state.step = s; $('picker').hidden = s !== 'picker'; $('studio').hidden = s !== 'studio';
-  if (s === 'studio') { $('hint').classList.toggle('off', strokes().length > 0);
-    const two = Math.PI * 2, d = (((0.5 - orbit.theta) % two) + two + Math.PI) % two - Math.PI; // le monstre se présente de trois quarts face
-    if (reduced) orbit.theta += d; else orbit.tt = orbit.theta + d; }
-  else orbit.tt = null;
-  layout();
-}
-function cartItems() { const seen = new Map(); for (const id in state.strokes) for (const s of state.strokes[id]) { const k = mk(s.t, s.c); if (!seen.has(k)) seen.set(k, { t: s.t, c: s.c }); } return [...seen.values()]; }
+function cartItems() { const seen = new Map(); for (const s of strokes()) { const k = mk(s.t, s.c); if (!seen.has(k)) seen.set(k, { t: s.t, c: s.c }); } return [...seen.values()]; }
 function renderCart() {
   const items = cartItems(), ul = $('cart-list'); ul.textContent = '';
   items.forEach(({ t, c }) => {
@@ -832,27 +895,21 @@ function stopReplay() {
   orbit.theta = replaying.theta; replaying = null; $('replay').textContent = 'Rejouer'; dirty = true;
 }
 
-MONSTERS.forEach((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'stick chip'; b.setAttribute('role', 'radio');
-  b.innerHTML = `<b>${m.name}</b><span>${m.tag}</span>`; b.onclick = () => setMonster(i); $('chips').append(b); });
-$('chips').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); setMonster(state.m + d); $('chips').children[state.m].focus(); });
 TIPS.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tip'; b.title = `${t.id}, pointe ${t.label}, ${fr(t.mm)} mm`;
   b.innerHTML = `<u style="--t:${t.px}px"></u>${t.id}`; b.onclick = () => setTip(i); $('tips').append(b); });
 COLORS.forEach(({ name, hex }, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.style.setProperty('--c', hex); b.title = name; b.setAttribute('aria-label', name); b.onclick = () => setColor(i); $('swatches').append(b); });
-$('go').onclick = () => { loadSounds(); setStep('studio'); };
-$('back').onclick = () => { stopReplay(); setStep('picker'); };
 $('mode-draw').onclick = () => setMode('draw'); $('mode-turn').onclick = () => setMode('turn');
 $('undo').onclick = undo; $('replay').onclick = startReplay;
 $('clear').onclick = () => { stopReplay(); endStroke(); drips.length = 0; strokes().length = 0; resetAtlas(); syncAll(); };
 $('cart-toggle').onclick = () => { const o = $('cart').classList.toggle('open'); $('cart-toggle').setAttribute('aria-expanded', o); };
 $('cart-cta').onclick = () => toast('Prototype : ce bouton mènera vers les points de vente, avec ta liste de feutres.');
 addEventListener('keydown', e => {
-  if (state.step !== 'studio') return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
   else if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey && !e.repeat && e.target === document.body) shakeBurst();
   else if (e.key === 'Escape' && !$('share').hidden) $('share').hidden = true;
 });
 addEventListener('resize', layout);
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layout(); patronDirty = true; }); // le patron écrit avec les polices du site
 
 /* ---------- Partage (prototype) : une vraie image, un lien d'exemple ---------- */
 let shareURL = '';
@@ -865,17 +922,23 @@ $('share-copy').onclick = async () => {
   catch (_) { $('share-msg').textContent = 'Copie impossible ici. Fais un clic droit ou un appui long sur l\'image pour l\'enregistrer.'; }
 };
 $('share-link').onclick = async () => {
-  const link = 'https://example.com/monstres/' + MONSTERS[state.m].id + '-demo';
+  const link = 'https://example.com/monstres/' + MONSTER.id + '-demo';
   try { await navigator.clipboard.writeText(link); $('share-msg').textContent = 'Lien d\'exemple copié : ' + link; }
   catch (_) { $('share-msg').textContent = 'Lien d\'exemple : ' + link; }
 };
 $('share-save').onclick = () => {
-  const a = document.createElement('a'); a.href = shareURL; a.download = 'monstre-' + MONSTERS[state.m].id + '.png'; a.click();
+  const a = document.createElement('a'); a.href = shareURL; a.download = 'monstre-' + MONSTER.id + '.png'; a.click();
   $('share-msg').textContent = 'Image téléchargée.';
 };
 
+/* ---------- Impression du patron : une image A4 à 8 px/mm, seule visible à l'impression ---------- */
+$('patron-print').onclick = () => {
+  stopReplay(); const c = document.createElement('canvas'); drawPatron(c, 8);
+  c.toBlob(b => { const img = $('print-sheet'); if (img.src) URL.revokeObjectURL(img.src); img.onload = () => print(); img.src = URL.createObjectURL(b); });
+};
+
 /* ---------- Boucle : on ne redessine que si quelque chose a bougé ---------- */
-let prev = performance.now();
+let prev = performance.now(), patronDirty = true, patronT = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
   if (replaying) {
@@ -883,25 +946,26 @@ function frame(now) {
     while (replaying.si < replaying.list.length && replaying.done < to) replayStep(replaying);
     if (!reduced) orbit.theta = replaying.theta + k * Math.PI * 2;
     dirty = true; if (k >= 1) stopReplay();
-  } else if (state.step === 'picker' && !reduced && now - lastTouch > 2500) { orbit.theta += dt * 0.3; dirty = true; }
+  }
   for (let i = drips.length - 1; i >= 0; i--) { // les coulures descendent doucement
     const d = drips[i]; if (replaying || !strokes().includes(d.s)) { drips.splice(i, 1); continue; }
     const step = Math.min(d.left, dt * 0.3), op = [d.f.i, r4(d.x), r4(d.y), r4(d.x), r4(d.y + step), r4(d.w), d.rgb];
     d.s.d.push(op); dripOp(op); d.y += step; d.left -= step;
     if (d.left <= 0) { const bead = [d.f.i, r4(d.x), r4(d.y), r4(d.x), r4(d.y), r4(d.w * 1.5), d.rgb]; d.s.d.push(bead); dripOp(bead); drips.splice(i, 1); }
   }
-  if (orbit.tt !== null) { const d = orbit.tt - orbit.theta; if (Math.abs(d) < 0.002 || now - lastTouch < 250) orbit.tt = null; else { orbit.theta += d * (1 - Math.pow(0.002, dt)); dirty = true; } }
   const ex = view.tox - view.ox, ey = view.toy - view.oy, er = view.tr - view.r;
   if (Math.abs(ex) + Math.abs(ey) > 0.5 || Math.abs(er) > 0.003) { const a = reduced ? 1 : 1 - Math.pow(0.002, dt); view.ox += ex * a; view.oy += ey * a; view.r += er * a; dirty = true; }
   if (flowDirty) { syncFlow(); flowDirty = false; }
   if (open && open.dirty.size) compose();
-  if (texDirty) { tex.needsUpdate = true; texDirty = false; dirty = true; }
+  if (texDirty) { tex.needsUpdate = true; texDirty = false; dirty = true; patronDirty = true; }
+  if (patronDirty && now - patronT > 250) { drawPatron($('patron-c'), $('patron-c').clientWidth * DPR / PAGE[0]); patronDirty = false; patronT = now; } // aperçu en direct, au plus 4 fois par seconde
   if (dirty) { applyCamera(); renderer.render(scene, camera); dirty = false; }
   requestAnimationFrame(frame);
 }
 
-setTip(state.tip); setColor(state.color);
-setMonster(state.m); setMode('draw'); setStep(state.step);
+cur = buildMonster(MONSTER); cur.patron = buildPatron(cur.faces); mesh.geometry = cur.geo; edges.geometry = cur.egeo; resetAtlas();
+setTip(state.tip); setColor(state.color); setMode('draw'); syncAll(); layout();
+addEventListener('pointerdown', loadSounds, { once: true }); // l'audio ne peut démarrer qu'après un geste
 requestAnimationFrame(frame);
 })();
 </script>
