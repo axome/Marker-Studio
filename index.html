@@ -474,7 +474,7 @@ const ring = (cx, cy, rx, ry, th) => { const r = new T.Shape().absellipse(cx, cy
   r.holes.push(new T.Path().absellipse(cx, cy, rx - th, ry - th, 0, 2 * Math.PI, true)); return r; };
 let radio; // cliquer dessus lance la musique (easter egg)
 { // radiocassette : corps vert aux coins arrondis, deux haut-parleurs, cassette, poignée en arceau et antenne
-  const g = radio = group([-4.1, 0, -1.9], .55, .9), G = '#7cc242', D = '#2b2d31'; halo(2.8, 1.2, g);
+  const g = radio = group([1.5, 0, -4.7], .3, .9), G = '#7cc242', D = '#2b2d31'; halo(2.8, 1.2, g);
   const W = 1, H = 1.1, R = .2, body = new T.Shape(); // demi-largeur, hauteur, rayon des coins
   body.moveTo(-W + R, 0); body.lineTo(W - R, 0); body.absarc(W - R, R, R, -Math.PI / 2, 0);
   body.lineTo(W, H - R); body.absarc(W - R, H - R, R, 0, Math.PI / 2);
@@ -502,7 +502,7 @@ let radio; // cliquer dessus lance la musique (easter egg)
   prop(new T.CylinderGeometry(.05, .05, .11, 12), '#7c8087', s, [0, 0, .04], [Math.PI / 2, 0, 0]);
 }
 { // dévidoir de scotch de bureau : corps lesté en colimaçon, rouleau dans le berceau, lame à l'avant
-  const g = group([-1.95, 0, 1.6], 1.1, .9), body = new T.Shape(); halo(1.7, .9, g, .6);
+  const g = group([-2.2, 0, 2.25], 1.1, .9), body = new T.Shape(); halo(1.7, .9, g, .6);
   body.moveTo(0, 0); body.lineTo(1.2, 0); body.lineTo(1.2, .12); body.lineTo(.74, .3);
   body.absarc(.42, .42, .33, -.35, Math.PI + .35, true); body.quadraticCurveTo(-.04, .3, 0, 0);
   prop(extrude(body, .44), '#2f3137', g, [0, 0, -.22]);
